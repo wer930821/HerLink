@@ -116,6 +116,12 @@ function firstRow<T>(rows: T[] | null | undefined): T | null {
   return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 }
 
+function throwIfBlockedWord(error: { message?: string } | null) {
+  if (error?.message?.includes("Message contains blocked words.")) {
+    throw new Error("訊息含有不適當用語，請修改後再送出。");
+  }
+}
+
 export async function findOrJoinRandomMatch(newMatch = false) {
   // newMatch = true only on the explicit first press of "new match".
   // Polls while waiting must pass false, otherwise the #126 early-return
@@ -294,7 +300,10 @@ export async function editRandomMessage(messageId: string, content: string) {
     p_message_id: messageId,
     p_content: content,
   });
-  if (error) throw error;
+  if (error) {
+    throwIfBlockedWord(error);
+    throw error;
+  }
 }
 
 export async function getRandomMessageReplyPreview(sessionId: string, messageId: string) {
@@ -328,7 +337,10 @@ export async function sendRandomText(
     p_media_height: null,
     p_reply_to_message_id: replyToId ?? null,
   });
-  if (error) throw error;
+  if (error) {
+    throwIfBlockedWord(error);
+    throw error;
+  }
   return (firstRow(data) ?? null) as RandomMessage | null;
 }
 

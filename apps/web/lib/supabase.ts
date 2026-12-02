@@ -923,15 +923,22 @@ export async function recallRandomMessage(messageId: string) {
 }
 
 export async function sendRandomMessage(sessionId: string, content: string, replyToMessageId?: string | null) {
-  return supabase.rpc("send_random_message", {
+  const result = await supabase.rpc("send_random_message", {
     p_session_id: sessionId,
     p_content: content,
     p_message_type: "text",
     p_reply_to_message_id: replyToMessageId ?? null,
-  }) as unknown as Promise<{
+  });
+  if (result.error?.message?.includes("Message contains blocked words.")) {
+    return {
+      data: null,
+      error: { message: "訊息含有不適當用語，請修改後再送出。" },
+    } as { data: RandomChatMessageRow[] | null; error: { message?: string } | null };
+  }
+  return result as unknown as {
     data: RandomChatMessageRow[] | null;
     error: { message?: string } | null;
-  }>;
+  };
 }
 
 export async function sendImageMessage(
