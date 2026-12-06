@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
-import { loadMyEffectiveProfile } from "./recovery";
+import { ensureAnonymousPrincipal, loadMyEffectiveProfile } from "./recovery";
+import { isAuthSessionError, repairAuthSession } from "./session-repair";
 
 const rpc = supabase as any;
 
@@ -95,13 +96,30 @@ export async function setMyAnonymousName(rawName: string): Promise<AnonymousName
   const invalid = validateAnonymousNameDraft(rawName);
   if (invalid) return fail(invalid);
 
-  let result: { data: unknown; error: unknown };
-  try {
-    result = await rpc.rpc("set_my_anonymous_display_name", {
+  const attempt = () =>
+    rpc.rpc("set_my_anonymous_display_name", {
       p_name: normalizeAnonymousNameDraft(rawName),
     });
+
+  let result: { data: unknown; error: unknown };
+  try {
+    result = await attempt();
   } catch {
     return fail("NETWORK_ERROR");
+  }
+
+  // Dead stored session: the RPC ran unauthenticated. Repair the session,
+  // re-bootstrap the (possibly new) anonymous identity, and retry once.
+  if (result?.error && isAuthSessionError(result.error)) {
+    const repaired = await repairAuthSession();
+    if (repaired) {
+      await ensureAnonymousPrincipal().catch(() => {});
+      try {
+        result = await attempt();
+      } catch {
+        return fail("NETWORK_ERROR");
+      }
+    }
   }
 
   if (result?.error) return fail(toRenameErrorCode(result.error));
@@ -115,6 +133,7 @@ export async function setMyAnonymousName(rawName: string): Promise<AnonymousName
 export async function rotateMyAnonymousName(): Promise<AnonymousNameResult> {
   // A concurrent rename can still win the unique-name race after the RPC's
   // candidate check; retry a few times like the web does.
+  let repaired = false;
   for (let attempt = 0; attempt < 5; attempt += 1) {
     let result: { data: unknown; error: unknown };
     try {
@@ -123,6 +142,15 @@ export async function rotateMyAnonymousName(): Promise<AnonymousNameResult> {
       return fail("NETWORK_ERROR");
     }
     if (result?.error) {
+      // Dead stored session: repair once, re-bootstrap, and retry.
+      if (!repaired && isAuthSessionError(result.error)) {
+        repaired = true;
+        const ok = await repairAuthSession();
+        if (ok) {
+          await ensureAnonymousPrincipal().catch(() => {});
+          continue;
+        }
+      }
       const code = toRenameErrorCode(result.error);
       if (code === "NAME_TAKEN" && attempt < 4) continue;
       return fail(code);
