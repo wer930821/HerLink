@@ -1,4 +1,6 @@
 import { supabase } from "./supabase";
+import { ensureAnonymousPrincipal } from "./recovery";
+import { isAuthSessionError, repairAuthSession } from "./session-repair";
 
 export type RandomSessionStatus = "active" | "ended";
 
@@ -130,15 +132,34 @@ export async function findOrJoinRandomMatch(newMatch = false) {
   // p_new_match yet, retry without the parameter so matching does not
   // break outright; the old-match bug then persists until the migration
   // is executed, but matching itself still works.
-  const withParam = await rpc.rpc("find_or_join_random_match", {
-    p_new_match: newMatch,
-  });
-  if (!withParam.error) {
-    return (firstRow(withParam.data) ?? null) as RandomMatchResult | null;
+  const attempt = async () => {
+    const withParam = await rpc.rpc("find_or_join_random_match", {
+      p_new_match: newMatch,
+    });
+    if (!withParam.error) {
+      return { result: (firstRow(withParam.data) ?? null) as RandomMatchResult | null, error: null };
+    }
+    const withoutParam = await rpc.rpc("find_or_join_random_match");
+    if (withoutParam.error) return { result: null, error: withoutParam.error };
+    return { result: (firstRow(withoutParam.data) ?? null) as RandomMatchResult | null, error: null };
+  };
+
+  const first = await attempt();
+  if (!first.error) return first.result;
+
+  // Dead stored session: the RPC ran unauthenticated and identity
+  // resolution failed. Repair the session, re-bootstrap the (possibly
+  // new) anonymous identity, and retry once.
+  if (isAuthSessionError(first.error)) {
+    const repaired = await repairAuthSession();
+    if (repaired) {
+      await ensureAnonymousPrincipal().catch(() => {});
+      const second = await attempt();
+      if (!second.error) return second.result;
+      throw second.error;
+    }
   }
-  const withoutParam = await rpc.rpc("find_or_join_random_match");
-  if (withoutParam.error) throw withoutParam.error;
-  return (firstRow(withoutParam.data) ?? null) as RandomMatchResult | null;
+  throw first.error;
 }
 
 export async function getAnonymousContactStatus(sessionId: string) {

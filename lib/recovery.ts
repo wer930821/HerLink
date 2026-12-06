@@ -1,4 +1,5 @@
 import { supabase, SUPABASE_URL } from "./supabase";
+import { isAuthSessionError, repairAuthSession } from "./session-repair";
 
 // Native counterpart of the web recovery helpers
 // (apps/web/lib/permanent-recovery.ts, permanent-recovery-code.ts and the
@@ -148,6 +149,21 @@ export async function ensureAnonymousPrincipal(): Promise<void> {
   if (!user) throw new Error("目前無法建立匿名工作階段。");
   if ((user as { is_anonymous?: boolean }).is_anonymous !== true) {
     throw new Error("目前登入的是一般帳號，請使用匿名工作階段進行聊天室恢復。");
+  }
+
+  // A stored session can be dead server-side while getSession() still
+  // returns it; every RPC then runs unauthenticated and the user is stuck
+  // (rename/match fail with a generic network error). Probe with an
+  // authenticated RPC and repair the session before bootstrapping.
+  const probe = await rpc.rpc("get_my_effective_profile");
+  if (probe.error && isAuthSessionError(probe.error)) {
+    const repaired = await repairAuthSession();
+    if (!repaired) throw new Error("目前無法建立匿名工作階段。");
+    const { data: afterRepair } = await supabase.auth.getSession();
+    user = afterRepair.session?.user ?? null;
+    if (!user || (user as { is_anonymous?: boolean }).is_anonymous !== true) {
+      throw new Error("目前無法建立匿名工作階段。");
+    }
   }
 
   const effective = await loadMyEffectiveProfile();

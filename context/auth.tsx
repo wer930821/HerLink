@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { Session, User } from "@supabase/supabase-js";
 import { registerCurrentDevice } from "../lib/device";
 import { ensureAnonymousPrincipal } from "../lib/recovery";
@@ -148,6 +149,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // 取得當前 Session
     void restoreAuth();
 
+    // Supabase auto-refresh relies on JS timers, which Android suspends in
+    // the background. Drive it from AppState (the documented RN setup) so
+    // the access token is refreshed when the app returns to foreground
+    // instead of silently expiring into a dead session.
+    supabase.auth.startAutoRefresh();
+    const appStateSubscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") {
+        supabase.auth.startAutoRefresh();
+      } else {
+        supabase.auth.stopAutoRefresh();
+      }
+    });
+
     // 監聽 Auth 狀態
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, currentSession) => {
@@ -165,6 +179,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       subscription.unsubscribe();
+      appStateSubscription.remove();
+      supabase.auth.stopAutoRefresh();
     };
   }, []);
 
