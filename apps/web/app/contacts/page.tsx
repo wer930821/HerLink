@@ -183,7 +183,6 @@ export default function AnonymousContactsPage() {
 
   return (
     <main className="stack halloween-contacts-page">
-      <div className="halloween-contacts-decor" aria-hidden="true"><span className="contacts-moon">☾</span><span className="contacts-stars">✦ · ✧ · ✦</span><span className="contacts-cat">🐈‍⬛</span><span className="contacts-candle">🕯️</span><span className="contacts-bat">🦇</span></div>
       <PageHero
         kicker="HerLink"
         title="匿名聯絡人"
