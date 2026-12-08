@@ -2771,9 +2771,9 @@ export default function RandomSessionClient() {
         ) : null}
         {showMenuTip ? (
           <div className="chat-status-stack">
-            <div className="notice chat-status-notice" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div className="chat-menu-tip">
               <span>長按訊息可以回覆、編輯、收回。</span>
-              <button type="button" onClick={dismissMenuTip} style={{ flexShrink: 0, border: 0, background: "transparent", color: "inherit", fontSize: "inherit", fontWeight: 700, cursor: "pointer", padding: 0 }}>知道了</button>
+              <button type="button" className="chat-menu-tip-dismiss" onClick={dismissMenuTip}>知道了</button>
             </div>
           </div>
         ) : null}
