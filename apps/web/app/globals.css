@@ -8981,3 +8981,44 @@ body:has(.site-collection-viewport) .collection-skip-link:not(:focus) {
     padding: 0 12px;
   }
 }
+
+/* Long-press menu tip: single row (text left, dismiss right), real tap target,
+   always above the message timeline. Do not reuse .notice here: the
+   .chat-status-stack > .notice rules force a column layout with full-width
+   children, which broke this tip into two lines. */
+.chat-shell > .chat-status-stack > .chat-menu-tip {
+  flex: 0 0 auto !important;
+  position: relative !important;
+  z-index: 5 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-3);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  line-height: 1.45 !important;
+  pointer-events: auto !important;
+}
+.chat-menu-tip > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.chat-menu-tip-dismiss {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px 10px;
+  margin: -8px -10px -8px 0;
+  border-radius: 999px;
+}
