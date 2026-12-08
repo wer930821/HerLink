@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { colors, radii, spacing, typography } from "../../theme";
-import { HalloweenDecor } from "../../components/HalloweenDecor";
+import { ChristmasDecor } from "../../components/ChristmasDecor";
 import { useAuth } from "../../context/auth";
 import { Alert } from "react-native";
 import { requestAccountDeletion } from "../../lib/account";
@@ -85,7 +85,7 @@ export default function SafetyScreen() {
 
   return (
     <View style={styles.root}>
-      <HalloweenDecor topOffset={0} />
+      <ChristmasDecor topOffset={0} />
       <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.xl }]}>
         <Text style={styles.eyebrow}>HerLink 設定中心</Text>
         <Text style={styles.title}>安全與設定</Text>
