@@ -3,7 +3,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RealtimeChannel } from "@supabase/supabase-js";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -65,6 +65,7 @@ import {
   timeEggKindForNow,
   type EasterEggKind,
 } from "../../lib/easter-eggs";
+import { setActiveChatSession } from "../../lib/native-push";
 import { supabase } from "../../lib/supabase";
 import { colors, radii, spacing, typography } from "../../theme";
 
@@ -197,6 +198,14 @@ export default function RandomSessionScreen() {
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  // 告訴推播處理：這個聊天室正開著看，同聊天室的推播不要跳橫幅。
+  useFocusEffect(
+    useCallback(() => {
+      setActiveChatSession(sessionId ?? null);
+      return () => setActiveChatSession(null);
+    }, [sessionId])
+  );
 
   const [session, setSession] = useState<RandomSession | null>(null);
   const [messages, setMessages] = useState<RandomMessage[]>([]);
@@ -659,8 +668,8 @@ export default function RandomSessionScreen() {
 
       const channel = supabase
         .channel(`random-chat-${sessionId}`)
-        .on("broadcast", { event: "refresh" }, ({ payload }) => {
-          const reason = (payload as { payload?: { reason?: unknown } } | undefined)?.payload
+        .on("broadcast", { event: "refresh" }, (message) => {
+          const reason = (message as { payload?: { reason?: unknown } } | undefined)?.payload
             ?.reason;
           if (reason === "message-updated") {
             void resyncRecentMessages();
@@ -669,9 +678,9 @@ export default function RandomSessionScreen() {
           void refreshSession().catch(() => undefined);
           void refreshContactStatus();
         })
-        .on("broadcast", { event: "typing" }, ({ payload }) => {
+        .on("broadcast", { event: "typing" }, (message) => {
           const typing = Boolean(
-            (payload as { payload?: { typing?: unknown } } | undefined)?.payload?.typing
+            (message as { payload?: { typing?: unknown } } | undefined)?.payload?.typing
           );
           if (!typing) {
             clearPartnerTyping();

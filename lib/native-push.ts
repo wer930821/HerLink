@@ -1,6 +1,6 @@
 import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { supabase } from "./supabase";
 import { getDeviceHash } from "./device";
 
@@ -10,13 +10,28 @@ export type HerLinkPushData = {
   target_url?: string;
 };
 
+// 目前正開著看的聊天室。推播進來時若是同一個聊天室、且 App 在前景，
+// 就不跳橫幅不出聲（訊息已經在畫面上）；其他聊天室照常通知。
+let activeChatSessionId: string | null = null;
+
+export function setActiveChatSession(sessionId: string | null) {
+  activeChatSessionId = sessionId;
+}
+
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const data = notification.request.content.data as HerLinkPushData | undefined;
+    const viewingThisChat =
+      AppState.currentState === "active" &&
+      activeChatSessionId !== null &&
+      data?.session_id === activeChatSessionId;
+    return {
+      shouldShowBanner: !viewingThisChat,
+      shouldShowList: !viewingThisChat,
+      shouldPlaySound: !viewingThisChat,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 function projectId() {
