@@ -2162,7 +2162,7 @@ export default function RandomSessionClient() {
   const sendIcebreaker = async () => {
     if (!icebreakerQuestion) return;
     setIcebreakerOpen(false);
-    icebreakerSendRef.current = `🎲 破冰題：${icebreakerQuestion}`;
+    icebreakerSendRef.current = `⭐ 孤星出題：${icebreakerQuestion}`;
     await sendMessage();
     setIcebreakerQuestion(null);
   };
@@ -2899,7 +2899,7 @@ export default function RandomSessionClient() {
                   className={`icebreaker-chip${icebreakerCategory === "random" ? " active" : ""}`}
                   onClick={() => drawIcebreaker("random")}
                 >
-                  🎲 隨便來一題
+                  ⭐ 隨便來一顆星
                 </button>
                 {ICEBREAKER_CATEGORIES.map((category) => (
                   <button
@@ -2934,12 +2934,12 @@ export default function RandomSessionClient() {
               <button
                 type="button"
                 className="chat-media-button"
-                aria-label="抽一題破冰"
-                title="抽一題破冰"
+                aria-label="抽一顆星"
+                title="抽一顆星"
                 onClick={openIcebreaker}
                 disabled={isEnded || sendBusy}
               >
-                🎲
+                ⭐
               </button>
             ) : null}
             <input
