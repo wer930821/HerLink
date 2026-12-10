@@ -65,6 +65,11 @@ import {
   timeEggKindForNow,
   type EasterEggKind,
 } from "../../lib/easter-eggs";
+import {
+  ICEBREAKER_CATEGORIES,
+  drawIcebreakerQuestion,
+  type IcebreakerCategoryId,
+} from "../../lib/icebreaker-questions";
 import { setActiveChatSession } from "../../lib/native-push";
 import { supabase } from "../../lib/supabase";
 import { colors, radii, spacing, typography } from "../../theme";
@@ -210,6 +215,9 @@ export default function RandomSessionScreen() {
   const [session, setSession] = useState<RandomSession | null>(null);
   const [messages, setMessages] = useState<RandomMessage[]>([]);
   const [draft, setDraft] = useState("");
+  const [icebreakerOpen, setIcebreakerOpen] = useState(false);
+  const [icebreakerCategory, setIcebreakerCategory] = useState<IcebreakerCategoryId | "random">("random");
+  const [icebreakerQuestion, setIcebreakerQuestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -1052,6 +1060,26 @@ export default function RandomSessionScreen() {
     ]
   );
 
+  const drawIcebreaker = useCallback((categoryId: IcebreakerCategoryId | "random") => {
+    const drawn = drawIcebreakerQuestion(categoryId, icebreakerQuestion);
+    setIcebreakerCategory(categoryId);
+    setIcebreakerQuestion(drawn.question);
+  }, [icebreakerQuestion]);
+
+  const openIcebreaker = useCallback(() => {
+    if (!icebreakerQuestion) {
+      drawIcebreaker("random");
+    }
+    setIcebreakerOpen(true);
+  }, [drawIcebreaker, icebreakerQuestion]);
+
+  const sendIcebreaker = useCallback(async () => {
+    if (!icebreakerQuestion) return;
+    setIcebreakerOpen(false);
+    await sendText(`⭐ 孤星出題：${icebreakerQuestion}`);
+    setIcebreakerQuestion(null);
+  }, [icebreakerQuestion, sendText]);
+
   const pickImage = useCallback(async () => {
     if (!isActive || mediaUploading) {
       return;
@@ -1671,7 +1699,59 @@ export default function RandomSessionScreen() {
         </View>
       ) : null}
 
+      {icebreakerOpen ? (
+        <View style={styles.icebreakerPanel}>
+          <View style={styles.icebreakerChips}>
+            <Pressable
+              style={[styles.icebreakerChip, icebreakerCategory === "random" && styles.icebreakerChipActive]}
+              onPress={() => drawIcebreaker("random")}
+            >
+              <Text style={styles.icebreakerChipText}>⭐ 隨便來一顆星</Text>
+            </Pressable>
+            {ICEBREAKER_CATEGORIES.map((category) => (
+              <Pressable
+                key={category.id}
+                style={[styles.icebreakerChip, icebreakerCategory === category.id && styles.icebreakerChipActive]}
+                onPress={() => drawIcebreaker(category.id)}
+              >
+                <Text style={styles.icebreakerChipText}>{category.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {icebreakerQuestion ? (
+            <Text style={styles.icebreakerQuestion}>{icebreakerQuestion}</Text>
+          ) : null}
+          <View style={styles.icebreakerActions}>
+            <Pressable
+              style={styles.icebreakerActionButton}
+              onPress={() => drawIcebreaker(icebreakerCategory)}
+              disabled={!isActive || sending}
+            >
+              <Text style={styles.icebreakerActionText}>換一顆</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.icebreakerActionButton, styles.icebreakerSendButton]}
+              onPress={() => void sendIcebreaker()}
+              disabled={!isActive || sending || !icebreakerQuestion}
+            >
+              <Text style={styles.icebreakerSendText}>傳送這題</Text>
+            </Pressable>
+            <Pressable style={styles.icebreakerActionButton} onPress={() => setIcebreakerOpen(false)}>
+              <Text style={styles.icebreakerActionText}>關閉</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.icebreakerHint}>傳出去後對方也看得到，兩個人一起回答。</Text>
+        </View>
+      ) : null}
       <View style={[styles.composer, { paddingBottom: spacing.xl + insets.bottom }]}>
+        <Pressable
+          onPress={openIcebreaker}
+          disabled={!isActive || sending}
+          style={styles.starButton}
+          hitSlop={6}
+        >
+          <Text style={styles.starButtonText}>⭐</Text>
+        </Pressable>
         <Pressable
           onPress={() => void pickImage()}
           disabled={!isActive || mediaUploading || sending}
@@ -2304,6 +2384,75 @@ const styles = StyleSheet.create({
   },
   photoButton: {
     paddingBottom: spacing.sm,
+  },
+  starButton: {
+    paddingBottom: spacing.sm,
+  },
+  starButtonText: {
+    fontSize: 24,
+    lineHeight: 28,
+  },
+  icebreakerPanel: {
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: "rgba(22, 18, 30, 0.98)",
+  },
+  icebreakerChips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  icebreakerChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  icebreakerChipActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
+  icebreakerChipText: {
+    color: colors.text,
+    ...typography.body,
+  },
+  icebreakerQuestion: {
+    color: colors.text,
+    fontSize: 16,
+    fontWeight: "600",
+    lineHeight: 24,
+  },
+  icebreakerActions: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  icebreakerActionButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  icebreakerActionText: {
+    color: colors.text,
+    ...typography.body,
+  },
+  icebreakerSendButton: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  icebreakerSendText: {
+    color: colors.primaryText,
+    ...typography.bodyStrong,
+  },
+  icebreakerHint: {
+    color: colors.textMuted,
+    fontSize: 12,
   },
   input: {
     flex: 1,
