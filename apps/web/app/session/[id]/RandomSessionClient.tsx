@@ -312,6 +312,7 @@ export default function RandomSessionClient() {
   const [icebreakerOpen, setIcebreakerOpen] = useState(false);
   const [icebreakerCategory, setIcebreakerCategory] = useState<IcebreakerCategoryId | "random">("random");
   const [icebreakerQuestion, setIcebreakerQuestion] = useState<string | null>(null);
+  const icebreakerSendRef = useRef<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sendBusy, setSendBusy] = useState(false);
   const [nextBusy, setNextBusy] = useState(false);
@@ -2161,12 +2162,14 @@ export default function RandomSessionClient() {
   const sendIcebreaker = async () => {
     if (!icebreakerQuestion) return;
     setIcebreakerOpen(false);
-    await sendMessage(`🎲 破冰題：${icebreakerQuestion}`);
+    icebreakerSendRef.current = `🎲 破冰題：${icebreakerQuestion}`;
+    await sendMessage();
     setIcebreakerQuestion(null);
   };
 
-  const sendMessage = async (overrideContent?: string) => {
-    const content = (overrideContent ?? draft).trim();
+  const sendMessage = async () => {
+    const content = (icebreakerSendRef.current ?? draft).trim();
+    icebreakerSendRef.current = null;
     if (!content || !session || sendBusy) {
       return;
     }
