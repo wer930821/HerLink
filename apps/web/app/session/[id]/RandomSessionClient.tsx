@@ -55,6 +55,11 @@ import {
   prepareChatImage,
   validateChatImageFile,
 } from "../../../lib/chat-media";
+import {
+  ICEBREAKER_CATEGORIES,
+  drawIcebreakerQuestion,
+  type IcebreakerCategoryId,
+} from "../../../lib/icebreaker-questions";
 
 type RealtimePayload<T> = {
   new: T;
@@ -304,6 +309,9 @@ export default function RandomSessionClient() {
   const [messages, setMessages] = useState<RandomChatMessageRow[]>([]);
   const [sessionMessageCount, setSessionMessageCount] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
+  const [icebreakerOpen, setIcebreakerOpen] = useState(false);
+  const [icebreakerCategory, setIcebreakerCategory] = useState<IcebreakerCategoryId | "random">("random");
+  const [icebreakerQuestion, setIcebreakerQuestion] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sendBusy, setSendBusy] = useState(false);
   const [nextBusy, setNextBusy] = useState(false);
@@ -2137,8 +2145,28 @@ export default function RandomSessionClient() {
     };
   }, [easterEggAllowed, isEnded, myProfile?.id, session?.id]);
 
-  const sendMessage = async () => {
-    const content = draft.trim();
+  const drawIcebreaker = (categoryId: IcebreakerCategoryId | "random") => {
+    const drawn = drawIcebreakerQuestion(categoryId, icebreakerQuestion);
+    setIcebreakerCategory(categoryId);
+    setIcebreakerQuestion(drawn.question);
+  };
+
+  const openIcebreaker = () => {
+    if (!icebreakerQuestion) {
+      drawIcebreaker("random");
+    }
+    setIcebreakerOpen(true);
+  };
+
+  const sendIcebreaker = async () => {
+    if (!icebreakerQuestion) return;
+    setIcebreakerOpen(false);
+    await sendMessage(`🎲 破冰題：${icebreakerQuestion}`);
+    setIcebreakerQuestion(null);
+  };
+
+  const sendMessage = async (overrideContent?: string) => {
+    const content = (overrideContent ?? draft).trim();
     if (!content || !session || sendBusy) {
       return;
     }
@@ -2860,7 +2888,55 @@ export default function RandomSessionClient() {
               </div>
             </div>
           ) : null}
+          {icebreakerOpen ? (
+            <div className="icebreaker-panel" aria-live="polite">
+              <div className="icebreaker-chips">
+                <button
+                  type="button"
+                  className={`icebreaker-chip${icebreakerCategory === "random" ? " active" : ""}`}
+                  onClick={() => drawIcebreaker("random")}
+                >
+                  🎲 隨便來一題
+                </button>
+                {ICEBREAKER_CATEGORIES.map((category) => (
+                  <button
+                    key={category.id}
+                    type="button"
+                    className={`icebreaker-chip${icebreakerCategory === category.id ? " active" : ""}`}
+                    onClick={() => drawIcebreaker(category.id)}
+                  >
+                    {category.label}
+                  </button>
+                ))}
+              </div>
+              {icebreakerQuestion ? (
+                <div className="icebreaker-question">{icebreakerQuestion}</div>
+              ) : null}
+              <div className="icebreaker-actions">
+                <Button size="sm" type="button" onClick={() => drawIcebreaker(icebreakerCategory)} disabled={isEnded || sendBusy}>
+                  換一題
+                </Button>
+                <Button size="sm" type="button" onClick={() => void sendIcebreaker()} disabled={isEnded || sendBusy || !icebreakerQuestion}>
+                  傳送這題
+                </Button>
+                <Button variant="ghost" size="sm" type="button" onClick={() => setIcebreakerOpen(false)}>
+                  關閉
+                </Button>
+              </div>
+              <div className="icebreaker-hint">傳出去後對方也看得到，兩個人一起回答。</div>
+            </div>
+          ) : null}
           <div className="chat-composer-main">
+            <button
+              type="button"
+              className="chat-media-button"
+              aria-label="抽一題破冰"
+              title="抽一題破冰"
+              onClick={openIcebreaker}
+              disabled={isEnded || sendBusy}
+            >
+              🎲
+            </button>
             <input
               ref={mediaInputRef}
               type="file"
