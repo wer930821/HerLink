@@ -2930,18 +2930,16 @@ export default function RandomSessionClient() {
             </div>
           ) : null}
           <div className="chat-composer-main">
-            {myProfile?.anonymous_display_name === "孤星企鵝" ? (
-              <button
-                type="button"
-                className="chat-media-button"
-                aria-label="抽一顆星"
-                title="抽一顆星"
-                onClick={openIcebreaker}
-                disabled={isEnded || sendBusy}
-              >
-                ⭐
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="chat-media-button"
+              aria-label="抽一顆星"
+              title="抽一顆星"
+              onClick={openIcebreaker}
+              disabled={isEnded || sendBusy}
+            >
+              ⭐
+            </button>
             <input
               ref={mediaInputRef}
               type="file"
