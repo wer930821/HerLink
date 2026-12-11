@@ -2174,6 +2174,40 @@ export default function RandomSessionClient() {
       return;
     }
 
+    // 先顯示在畫面上：訊息不用等兩次伺服器來回（先查聊天室狀態、再送訊息）
+    // 才出現。真的送出後再用伺服器回傳的訊息換掉這則暫存的；送失敗就收回、
+    // 把文字放回輸入框。
+    const reply = replyTarget;
+    const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const optimisticMessage: RandomChatMessageRow = {
+      id: optimisticId,
+      session_id: session.id,
+      content,
+      created_at: new Date().toISOString(),
+      recalled_at: null,
+      is_mine: true,
+      risk_level: "low",
+      risk_types: [],
+      message_type: "text",
+      media_path: null,
+      media_mime: null,
+      media_size: null,
+      media_width: null,
+      media_height: null,
+      reply_to_message_id: reply?.id ?? null,
+      reply_message_id: reply?.id ?? null,
+      reply_is_mine: reply?.is_mine ?? null,
+      reply_message_type: reply?.message_type ?? null,
+      reply_body: reply?.content ?? null,
+      reply_media_path: reply?.media_path ?? null,
+      reply_preview_state: "loaded",
+    };
+    setMessages((current) => upsertMessage(current, optimisticMessage));
+    pendingScrollToBottomRef.current = true;
+    stopTyping();
+    setDraft("");
+    clearReply();
+
     setSendBusy(true);
     setNotice(null);
     try {
@@ -2185,6 +2219,8 @@ export default function RandomSessionClient() {
             sessionId: session.id,
           });
         }
+        setMessages((current) => current.filter((item) => item.id !== optimisticId));
+        setDraft(content);
         setNotice("這段對話目前不可用。");
         return;
       }
@@ -2225,7 +2261,7 @@ export default function RandomSessionClient() {
             }
           : nextMessage;
         seenMessageIdsRef.current.add(enriched.id);
-        setMessages((current) => upsertMessage(current, enriched));
+        setMessages((current) => upsertMessage(current.filter((item) => item.id !== optimisticId), enriched));
         updateMessageCursors([enriched]);
         pendingScrollToBottomRef.current = true;
         if (enriched.risk_level && enriched.risk_level !== "low") {
@@ -2247,6 +2283,8 @@ export default function RandomSessionClient() {
       clearReply();
     } catch (error) {
       stopTyping();
+      setMessages((current) => current.filter((item) => item.id !== optimisticId));
+      setDraft(content);
       clearPartnerTyping();
       const refreshedSession = await refreshSessionFromServerRef.current?.();
       console.error("[herlink] random chat send failed", {
