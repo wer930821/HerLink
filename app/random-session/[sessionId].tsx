@@ -999,6 +999,39 @@ export default function RandomSessionScreen() {
         return;
       }
 
+      // 先顯示在畫面上：App 送訊息要等 RPC 回來才畫出訊息，按了會頓一下。
+      // 樂觀顯示：按送出立刻先畫出暫存訊息，伺服器回來後再用真的訊息換掉；
+      // 送失敗就收回、把文字放回輸入框。
+      const reply = replyTarget;
+      const optimisticId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const optimisticMessage: RandomMessage = {
+        id: optimisticId,
+        session_id: sessionId,
+        content,
+        created_at: new Date().toISOString(),
+        recalled_at: null,
+        is_mine: true,
+        risk_level: "low",
+        risk_types: [],
+        message_type: "text",
+        media_path: null,
+        media_mime: null,
+        media_size: null,
+        media_width: null,
+        media_height: null,
+        reply_to_message_id: reply?.id ?? null,
+        reply_message_id: reply?.id ?? null,
+        reply_is_mine: reply?.is_mine ?? null,
+        reply_message_type: reply?.message_type ?? null,
+        reply_body: reply?.content ?? null,
+        reply_media_path: reply?.media_path ?? null,
+      };
+      setMessages((current) => mergeMessages(current, [optimisticMessage]));
+      scrollToBottom();
+      stopTyping();
+      setDraft("");
+      setReplyTarget(null);
+
       const attempt = async (replyId: string | null): Promise<boolean> => {
         let sent: RandomMessage | null;
         try {
@@ -1010,15 +1043,17 @@ export default function RandomSessionScreen() {
             setNotice("原訊息已不存在，已改為直接送出。");
             return attempt(null);
           }
+          setMessages((current) => current.filter((item) => item.id !== optimisticId));
+          setDraft(content);
           setNotice(friendly);
           return false;
         }
-        // 伺服器已確認收到，先清輸入框與回覆目標：訊息已經進去了，
-        // 後續副作用（顯示、已讀、彩蛋、刷新）就算出錯，也不再當成傳送失敗。
-        // 否則使用者會看到失敗提示、輸入框還留著字，再按一次就重複送出。
-        setDraft("");
-        setReplyTarget(null);
+        // 伺服器已確認收到，用真的訊息換掉剛剛先顯示的暫存訊息，再清
+        // 回覆目標：訊息已經進去了，後續副作用（顯示、已讀、彩蛋、刷新）
+        // 就算出錯，也不再當成傳送失敗。否則使用者會看到失敗提示、輸入框
+        // 還留著字，再按一次就重複送出。
         setNotice(null);
+        setMessages((current) => current.filter((item) => item.id !== optimisticId));
         try {
           appendSentMessage(sent);
           markCurrentSessionRead();
