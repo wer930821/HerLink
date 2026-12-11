@@ -8280,12 +8280,11 @@ body > .chat-more-menu-portal {
   }
   .chat-page .chat-composer {
     flex: 0 0 auto !important;
-    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
-  }
-  /* 鍵盤打開時手勢列被鍵盤蓋住，safe-area 下邊距不再需要留，
-     留著會在輸入列和鍵盤中間露出一條星空背景的縫。 */
-  .chat-page.keyboard-open .chat-composer {
-    padding-bottom: 8px !important;
+    /* 鍵盤打開時 keyboard-inset-height 會變成鍵盤高度，直接把 safe-area
+       下邊距抵掉，輸入列才會貼著鍵盤；鍵盤收起來就恢復原本的手勢列邊距。
+       不用 JS 偵測鍵盤（有些瀏覽器開鍵盤時 layout viewport 跟著縮，
+       visualViewport 算不出 inset，class 掛不上）。 */
+    padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - env(keyboard-inset-height, 0px))) !important;
   }
 }
 
