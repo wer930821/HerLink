@@ -1442,11 +1442,13 @@ export default function RandomSessionScreen() {
       style={[
         styles.root,
         Platform.OS === "android" && keyboardHeight
-          ? { paddingBottom: keyboardHeight + 12 }
+          ? { paddingBottom: keyboardHeight }
           : null,
       ]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
+      {/* Android：鍵盤高度是多少就墊多少，不要多墊，輸入列才會貼著鍵盤、
+          中間不會露出一條星空背景的縫。 */}
       <ChristmasDecor topOffset={0} />
       <LonelyStarBackground />
 
