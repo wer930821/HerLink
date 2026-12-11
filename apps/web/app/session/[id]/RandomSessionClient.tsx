@@ -418,6 +418,9 @@ export default function RandomSessionClient() {
   }, [previewMessage]);
   const [replyTarget, setReplyTarget] = useState<RandomChatMessageRow | null>(null);
   const [keyboardInset, setKeyboardInset] = useState(0);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  // 鍵盤收起時量到的最大 innerHeight（resize 模式下鍵盤打開會把 innerHeight 壓小）。
+  const baselineHeightRef = useRef(0);
   const [authState, setAuthState] = useState<NavigationDiagnosticEvent["authState"]>("loading");
   const [sessionState, setSessionState] = useState<NavigationDiagnosticEvent["sessionState"]>("loading");
   const [debugEnabled, setDebugEnabled] = useState(false);
@@ -1365,6 +1368,16 @@ export default function RandomSessionClient() {
     const updateKeyboardInset = () => {
       const nextInset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
       setKeyboardInset(nextInset);
+      // 有些瀏覽器（桌面的 WebAPK）開鍵盤時 layout viewport 跟著縮：
+      // innerHeight 和 visualViewport.height 一起變小，算出來的 inset 是 0，
+      // keyboard-inset-height 也是 0，之前兩種偵測都抓不到。
+      // 改用 innerHeight 比平常小多少來判斷：輸入框有焦點、且 innerHeight
+      // 比收起鍵盤時的最大高度小超過 100px，就是鍵盤開著。
+      if (window.innerHeight > baselineHeightRef.current) {
+        baselineHeightRef.current = window.innerHeight;
+      }
+      const composerFocused = document.activeElement?.classList.contains("chat-input") ?? false;
+      setKeyboardOpen(nextInset > 0 || (composerFocused && baselineHeightRef.current - window.innerHeight > 100));
       document.documentElement.style.setProperty("--chat-viewport-height", `${viewport.height}px`);
       document.documentElement.style.setProperty("--chat-viewport-top", `${Math.max(0, viewport.offsetTop)}px`);
     };
@@ -1402,7 +1415,7 @@ export default function RandomSessionClient() {
     }
 
     scheduleScrollMessagesToBottom("auto");
-  }, [keyboardInset, myProfile?.id, session?.id]);
+  }, [keyboardInset, keyboardOpen, myProfile?.id, session?.id]);
 
   useEffect(() => {
     if (!session?.id || !myProfile?.id) {
@@ -2696,7 +2709,7 @@ export default function RandomSessionClient() {
   }
 
   return (
-    <main className={`chat-page ${milestoneTestAllowed && eternalPreviewUnlocked ? "chat-page-eternal-preview" : ""}`}>
+    <main className={`chat-page ${keyboardOpen ? "keyboard-open" : ""} ${milestoneTestAllowed && eternalPreviewUnlocked ? "chat-page-eternal-preview" : ""}`}>
       <section className="chat-shell">
         <LonelyStarBackground />
         <div className="christmas-chat-decor" aria-hidden="true"><span>⭐</span><span>🔔</span><span>🎁</span><span>⛄</span><span>🕯️</span><span>🦌</span></div>

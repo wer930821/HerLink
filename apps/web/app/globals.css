@@ -8286,6 +8286,13 @@ body > .chat-more-menu-portal {
        visualViewport 算不出 inset，class 掛不上）。 */
     padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - env(keyboard-inset-height, 0px))) !important;
   }
+  /* 鍵盤打開時手勢列被鍵盤蓋住，safe-area 下邊距不再需要留，
+     留著會在輸入列和鍵盤中間露出一條星空背景的縫。
+     keyboard-open 由 JS 判斷（visualViewport inset 或 innerHeight 下降二擇一），
+     專門對付 layout viewport 跟著鍵盤縮、上面兩種 env 都量不到的瀏覽器。 */
+  .chat-page.keyboard-open .chat-composer {
+    padding-bottom: 8px !important;
+  }
 }
 
 
