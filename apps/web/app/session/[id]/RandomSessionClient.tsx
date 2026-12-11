@@ -2658,7 +2658,7 @@ export default function RandomSessionClient() {
   }
 
   return (
-    <main className={`chat-page ${keyboardInset > 0 ? "keyboard-open" : ""} ${milestoneTestAllowed && eternalPreviewUnlocked ? "chat-page-eternal-preview" : ""}`}>
+    <main className={`chat-page ${milestoneTestAllowed && eternalPreviewUnlocked ? "chat-page-eternal-preview" : ""}`}>
       <section className="chat-shell">
         <LonelyStarBackground />
         <div className="christmas-chat-decor" aria-hidden="true"><span>⭐</span><span>🔔</span><span>🎁</span><span>⛄</span><span>🕯️</span><span>🦌</span></div>
