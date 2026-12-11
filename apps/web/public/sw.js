@@ -1,6 +1,6 @@
 /* HerLink Web Push service worker (V3) */
 const HERLINK_ORIGIN = self.location.origin;
-const HERLINK_SW_VERSION = "2026-10-05.3";
+const HERLINK_SW_VERSION = "2026-12-11.1";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -58,6 +58,23 @@ self.addEventListener("push", (event) => {
 
   event.waitUntil((async () => {
     await reportPushDiagnostic("sw_push_received");
+    // 人已經在這個聊天室看著：訊息會經即時同步直接出現在畫面上，
+    // 不要再跳系統通知。其他聊天室、其他頁面或分頁不在前景時照常通知。
+    if (sessionId) {
+      const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const viewingThisSession = clients.some((client) => {
+        if (!client.focused) return false;
+        try {
+          return new URL(client.url).pathname === `/session/${sessionId}`;
+        } catch {
+          return false;
+        }
+      });
+      if (viewingThisSession) {
+        await reportPushDiagnostic("sw_notification_skipped_in_room");
+        return;
+      }
+    }
     try {
       await self.registration.showNotification(title, { body, tag: sessionId ? `herlink:${sessionId}` : "herlink:general", data: { url: targetUrl } });
       await reportPushDiagnostic("sw_notification_shown");
