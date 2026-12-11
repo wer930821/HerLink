@@ -8282,6 +8282,11 @@ body > .chat-more-menu-portal {
     flex: 0 0 auto !important;
     padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
   }
+  /* 鍵盤打開時手勢列被鍵盤蓋住，safe-area 下邊距不再需要留，
+     留著會在輸入列和鍵盤中間露出一條星空背景的縫。 */
+  .chat-page.keyboard-open .chat-composer {
+    padding-bottom: 8px !important;
+  }
 }
 
 
