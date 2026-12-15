@@ -125,8 +125,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const { data: { session: currentSession } } = await supabase.auth.getSession();
         setSession(currentSession);
         setUser(currentSession?.user ?? null);
+        // 開啟速度：session 一確定就先放行畫面（splash 不等網路），
+        // profile／裝置登記／推播 token 註冊在背景跑、好了自己補上。
+        // 首頁本來就是先顯示、資料後補，不需要等這幾支網路請求。
+        setLoading(false);
         if (currentSession?.user) {
-          await hydrateSignedInUser(currentSession.user);
+          void hydrateSignedInUser(currentSession.user).catch((error) => {
+            console.warn("Auth hydrate failed; keeping the app recoverable:", error);
+          });
         } else {
           hydratedUserIdRef.current = null;
           setProfile(null);
