@@ -398,6 +398,8 @@ export default function RandomSessionScreen() {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const listRef = useRef<FlatList<RandomMessage> | null>(null);
   const stickToBottomRef = useRef(true);
+  const userDraggingRef = useRef(false);
+  const initialScrollDoneRef = useRef<string | null>(null);
   const markReadInFlightRef = useRef(false);
   const markReadQueuedRef = useRef(false);
   const lastMarkReadRef = useRef<{ sessionId: string; at: number } | null>(null);
@@ -554,6 +556,30 @@ export default function RandomSessionScreen() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  // 進聊天室捲到底：訊息一次載入最多 100 則、每則高度不一，FlatList
+  // 邊捲邊量測，單一次 scrollToEnd 會停在估計的底部上方。載入完成後
+  // 在短時間內補捲幾次，等量測穩定下來就真的到底了。
+  useEffect(() => {
+    if (loading || messages.length === 0 || !sessionId) {
+      return;
+    }
+    if (initialScrollDoneRef.current === sessionId) {
+      return;
+    }
+    initialScrollDoneRef.current = sessionId;
+    stickToBottomRef.current = true;
+    const timers = [0, 120, 350, 700].map((delay) =>
+      setTimeout(() => {
+        if (stickToBottomRef.current) {
+          listRef.current?.scrollToEnd({ animated: false });
+        }
+      }, delay)
+    );
+    return () => {
+      timers.forEach(clearTimeout);
+    };
+  }, [loading, messages.length, sessionId]);
 
   const clearTypingSenderTimer = useCallback(() => {
     if (typingSenderTimerRef.current) {
@@ -1555,8 +1581,29 @@ export default function RandomSessionScreen() {
         data={messages}
         keyExtractor={(item) => item.id}
         onScrollToIndexFailed={() => scrollToBottom()}
+        scrollEventThrottle={16}
         onScrollBeginDrag={() => {
-          stickToBottomRef.current = false;
+          userDraggingRef.current = true;
+        }}
+        onScrollEndDrag={() => {
+          userDraggingRef.current = false;
+        }}
+        onScroll={(event) => {
+          const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+          const distanceToBottom =
+            contentSize.height - layoutMeasurement.height - contentOffset.y;
+          if (distanceToBottom < 80) {
+            // 捲回底部附近就重新黏住，之後新訊息會自動捲下去。
+            stickToBottomRef.current = true;
+          } else if (userDraggingRef.current) {
+            // 使用者自己往上滑離開底部時才解除黏住（程式捲動不算）。
+            stickToBottomRef.current = false;
+          }
+        }}
+        onLayout={() => {
+          if (stickToBottomRef.current) {
+            listRef.current?.scrollToEnd({ animated: false });
+          }
         }}
         onContentSizeChange={() => {
           if (stickToBottomRef.current) {
