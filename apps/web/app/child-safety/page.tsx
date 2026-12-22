@@ -6,7 +6,7 @@ export default function ChildSafetyPage() {
       <PageHero
         kicker="法律文件"
         title="兒童安全標準"
-        description="HerLink 對兒少性虐待及剝削內容的防範標準。"
+        description="HerLink（開發人員：Summerz Studio）對兒少性虐待及剝削內容的防範標準。"
       />
 
       <Surface elevation={1}>
@@ -24,8 +24,13 @@ export default function ChildSafetyPage() {
           <li style={{ marginBottom: 12 }}>
             在 App 內聊天室使用「檢舉」功能，直接檢舉該使用者或內容。
           </li>
-          <li>
+          <li style={{ marginBottom: 12 }}>
             或透過 App 內「信箱」聯絡站長，說明檢舉對象與事由。
+          </li>
+          <li>
+            兒童安全問題專責聯絡窗口：Summerz Studio 站長，
+            <a href="mailto:wer930821@gmail.com">wer930821@gmail.com</a>
+            。接獲兒童安全相關檢舉後會優先處理。
           </li>
         </ol>
       </Surface>
