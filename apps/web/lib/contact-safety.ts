@@ -45,7 +45,7 @@ export function isSocialExchangeGuardIdentity(
 
 // 平台字含簡體「赖」與 QQ（2026-12-28 站長交辦簡字也要封）
 const PLATFORM =
-  "(?:line|賴|赖|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord|qq|snapchat|insta)";
+  "(?:line|賴|赖|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord|qq|snapchat|insta|ㄌㄞˋ|ㄌㄞ)";
 
 // 交換意圖動詞（繁簡並列：換/换、給/给、傳/传、私訊/私信、交換/交换）
 const EXCHANGE_VERB =
@@ -100,7 +100,11 @@ export function containsSplitSocialExchangeIntent(value: string | null | undefin
     new RegExp(`(?:addme|dmme|textme|messageme|findme|followme)(?:on)?${PLATFORM}`).test(compact) ||
     new RegExp(`(?:moveto|switchto|goto|letstakethisto)${PLATFORM}`).test(compact) ||
     /(?:givemeyour|whatsyour|whatisyour)(?:number|phone|ig|instagram|insta|line|telegram|whatsapp|snapchat|qq|wechat|discord)/.test(compact) ||
-    /dmme(?:on)?(?:ig|instagram|insta|line|telegram|whatsapp|snapchat)/.test(compact)
+    /dmme(?:on)?(?:ig|instagram|insta|line|telegram|whatsapp|snapchat)/.test(compact) ||
+    // LINE 變體：add my line / 加我lai（拼音）/ line id
+    new RegExp(`add(?:my|meon)${PLATFORM}`).test(compact) ||
+    /(?:加|換|换)(?:我|你|妳)?lai(?:[^a-z0-9]|$)/.test(compact) ||
+    /(?:line|賴|赖)(?:id|帳號|帐号|账号)/.test(compact)
   );
 }
 
@@ -159,10 +163,13 @@ export function containsSocialExchangeIntent(value: string | null | undefined) {
     /(?:你的|妳的)(?:微信号|微信號|账号|帐号|帳號|手机号|手機號)/.test(normalized) ||
     /(?:账号|帐号|帳號)\s*(?:是)?\s*[:：]?\s*[a-z0-9]{3,}/.test(normalized) ||
     // 英文交換意圖（寬鬆版）
-    new RegExp(`(?:add|dm|text|message|find|follow)\\s*me\\s*(?:on\\s*)?${PLATFORM}`).test(normalized) ||
+    new RegExp(`(?:add|dm|text|message|find|follow)\\s+me\\s+(?:on\\s+)?${PLATFORM}`).test(normalized) ||
     new RegExp(`(?:move|switch|go)\\s*(?:to|on)\\s*${PLATFORM}`).test(normalized) ||
     /(?:give me your|what'?s your|what is your)\s*(?:number|phone|ig|instagram|insta|line|telegram|whatsapp|snapchat|qq|wechat|discord)/.test(normalized) ||
-    /\bdm me\b/.test(normalized)
+    /\bdm me\b/.test(normalized) ||
+    new RegExp(`add\\s+(?:my|me\\s+on)\\s+${PLATFORM}`).test(normalized) ||
+    /(?:加|換|换)\s*(?:我|你|妳)?\s*lai\b/.test(normalized) ||
+    /(?:line|賴|赖)\s*(?:id|帳號|帐号|账号)/.test(normalized)
   );
 }
 

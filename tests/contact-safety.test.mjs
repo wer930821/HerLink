@@ -173,6 +173,20 @@ test("英文不誤擋正常聊天", () => {
   }
 });
 
+
+test("LINE 各種寫法都擋、不誤擋", () => {
+  for (const text of [
+    "add me on LINE", "add me on Line", "add me on l i n e", "line id abc123",
+    "line id", "my line is abc123", "add my line", "加line", "加LINE", "加我賴",
+    "加我lai", "加我ㄌㄞˋ", "換ㄌㄞ聊",
+  ]) {
+    assert.equal(containsSocialExchangeIntent(text), true, text);
+  }
+  for (const text of ["deadline 是明天", "online 上課", "line up 排隊", "我在line看貼圖"]) {
+    assert.equal(containsSocialExchangeIntent(text), false, text);
+  }
+});
+
 test("24 小時窗", () => {
   const now = new Date("2026-12-28T22:00:00+08:00");
   assert.equal(
