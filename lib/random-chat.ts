@@ -3,12 +3,10 @@ import { ensureAnonymousPrincipal } from "./recovery";
 import { isAuthSessionError, repairAuthSession } from "./session-repair";
 import {
   containsSocialExchangeIntent,
-  isSocialExchangeGuardIdentity,
   isWithinSocialExchangeGuardWindow,
   resolveSocialExchangeGuardStart,
   SOCIAL_EXCHANGE_GUARD_MESSAGE,
 } from "./contact-safety";
-import { loadMyAnonymousName } from "./anonymous-identity";
 
 export type RandomSessionStatus = "active" | "ended";
 
@@ -361,11 +359,7 @@ export async function sendRandomText(
   // 聊滿一天前擋換社交 App（前端先擋給白話提示，後端觸發器同規則把關）。
   // 查不到聊天室時間就不在前端擋，交給後端判斷，避免誤擋正常送訊。
   if (containsSocialExchangeIntent(content)) {
-    // 先只對白名單身分（孤星企鵝）啟用測試，全開時拿掉身分判斷。
-    const myName = await loadMyAnonymousName().catch(() => null);
-    const session = isSocialExchangeGuardIdentity(myName)
-      ? await getRandomSession(sessionId).catch(() => null)
-      : null;
+    const session = await getRandomSession(sessionId).catch(() => null);
     // 重新配到也要再聊滿一天：窗從 matched_at 算，查不到退回 created_at。
     const matchedAt = session
       ? await rpc

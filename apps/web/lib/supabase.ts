@@ -3,7 +3,6 @@ import { ANONYMOUS_AVATAR_OPTIONS, isAnonymousAvatarId } from "./anonymous";
 import { getAnonymousInstallationId } from "./anonymous-install";
 import {
   containsSocialExchangeIntent,
-  isSocialExchangeGuardIdentity,
   isWithinSocialExchangeGuardWindow,
   resolveSocialExchangeGuardStart,
   SOCIAL_EXCHANGE_GUARD_MESSAGE,
@@ -931,34 +930,28 @@ export async function recallRandomMessage(messageId: string) {
 
 export async function sendRandomMessage(sessionId: string, content: string, replyToMessageId?: string | null) {
   // 聊滿一天前擋換社交 App（網頁/PWA 前端先擋，後端觸發器同規則把關）。
-  // 先只對白名單身分（孤星企鵝）啟用測試；查不到身分/時間就交給後端。
+  // 全開：所有使用者都適用；查不到時間就交給後端。
   if (containsSocialExchangeIntent(content)) {
-    const profile = await supabase.rpc("get_my_effective_profile").then(
-      (r: any) => (Array.isArray(r.data) ? r.data[0] ?? null : r.data ?? null),
-      () => null
-    );
-    if (isSocialExchangeGuardIdentity(profile?.anonymous_display_name)) {
-      const session = await loadMyRandomSession(sessionId).catch(() => null);
-      // 重新配到也要再聊滿一天：窗從 matched_at 算，查不到退回 created_at。
-      const matchedAt = session?.data
-        ? await supabase
-            .from("random_chat_sessions")
-            .select("matched_at")
-            .eq("id", sessionId)
-            .maybeSingle()
-            .then((r: any) => r.data?.matched_at ?? null, () => null)
-        : null;
-      if (
-        session?.data &&
-        isWithinSocialExchangeGuardWindow(
-          resolveSocialExchangeGuardStart(matchedAt, session.data.created_at)
-        )
-      ) {
-        return {
-          data: null,
-          error: { message: SOCIAL_EXCHANGE_GUARD_MESSAGE },
-        } as { data: RandomChatMessageRow[] | null; error: { message?: string } | null };
-      }
+    const session = await loadMyRandomSession(sessionId).catch(() => null);
+    // 重新配到也要再聊滿一天：窗從 matched_at 算，查不到退回 created_at。
+    const matchedAt = session?.data
+      ? await supabase
+          .from("random_chat_sessions")
+          .select("matched_at")
+          .eq("id", sessionId)
+          .maybeSingle()
+          .then((r: any) => r.data?.matched_at ?? null, () => null)
+      : null;
+    if (
+      session?.data &&
+      isWithinSocialExchangeGuardWindow(
+        resolveSocialExchangeGuardStart(matchedAt, session.data.created_at)
+      )
+    ) {
+      return {
+        data: null,
+        error: { message: SOCIAL_EXCHANGE_GUARD_MESSAGE },
+      } as { data: RandomChatMessageRow[] | null; error: { message?: string } | null };
     }
   }
   const result = await supabase.rpc("send_random_message", {
