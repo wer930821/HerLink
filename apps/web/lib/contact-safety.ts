@@ -32,7 +32,7 @@ export const SOCIAL_EXCHANGE_GUARD_HOURS = 24;
 
 // 先只對站長自己的身分啟用測試（2026-12-28 交辦），測好說全開再拿掉白名單。
 // 後端 migration 觸發器有同一份名單，兩邊要一起改。
-export const SOCIAL_EXCHANGE_GUARD_IDENTITIES = ["孤星企鵝"];
+export const SOCIAL_EXCHANGE_GUARD_IDENTITIES = ["孤星企鵝", "摸雪流星", "摘茶葡萄"];
 
 export function isSocialExchangeGuardIdentity(
   anonymousDisplayName: string | null | undefined
