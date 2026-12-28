@@ -23,7 +23,7 @@ execFileSync(process.execPath, [
   buildDir,
 ], { stdio: "inherit" });
 
-const { containsSocialExchangeIntent, containsSplitSocialExchangeIntent, isWithinSocialExchangeGuardWindow, resolveSocialExchangeGuardStart } =
+const { containsSocialExchangeIntent, containsSplitSocialExchangeIntent, isWithinSocialExchangeGuardWindow, resolveSocialExchangeGuardStart, isSocialExchangeGuardIdentity } =
   await import(pathToFileURL(join(buildDir, "contact-safety.js")).href);
 
 test.after(() => {
@@ -217,4 +217,12 @@ test("重新配到窗從 matched_at 算", () => {
     false
   );
   assert.equal(resolveSocialExchangeGuardStart(null, null), null);
+});
+
+test("全開：所有身分都適用（無白名單）", () => {
+  assert.equal(isSocialExchangeGuardIdentity("孤星企鵝"), true);
+  assert.equal(isSocialExchangeGuardIdentity("隨便一個路人"), true);
+  assert.equal(isSocialExchangeGuardIdentity(""), true);
+  assert.equal(isSocialExchangeGuardIdentity(null), true);
+  assert.equal(isSocialExchangeGuardIdentity(undefined), true);
 });
