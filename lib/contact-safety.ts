@@ -119,6 +119,15 @@ export function containsSocialExchangeIntent(value: string | null | undefined) {
   );
 }
 
+// 這一輪配對開始時間：重新配到／恢復聊天時 matched_at 會重蓋，
+// 24 小時窗從 matched_at 算；查不到（舊資料/migration 未跑）退回 created_at。
+export function resolveSocialExchangeGuardStart(
+  matchedAt: string | null | undefined,
+  sessionCreatedAt: string | null | undefined
+) {
+  return matchedAt || sessionCreatedAt || null;
+}
+
 export function isWithinSocialExchangeGuardWindow(
   sessionCreatedAt: string | null | undefined,
   now: Date = new Date()

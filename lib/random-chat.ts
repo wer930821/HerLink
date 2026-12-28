@@ -5,6 +5,7 @@ import {
   containsSocialExchangeIntent,
   isSocialExchangeGuardIdentity,
   isWithinSocialExchangeGuardWindow,
+  resolveSocialExchangeGuardStart,
   SOCIAL_EXCHANGE_GUARD_MESSAGE,
 } from "./contact-safety";
 import { loadMyAnonymousName } from "./anonymous-identity";
@@ -365,7 +366,21 @@ export async function sendRandomText(
     const session = isSocialExchangeGuardIdentity(myName)
       ? await getRandomSession(sessionId).catch(() => null)
       : null;
-    if (session && isWithinSocialExchangeGuardWindow(session.created_at)) {
+    // 重新配到也要再聊滿一天：窗從 matched_at 算，查不到退回 created_at。
+    const matchedAt = session
+      ? await rpc
+          .from("random_chat_sessions")
+          .select("matched_at")
+          .eq("id", sessionId)
+          .maybeSingle()
+          .then((r: any) => r.data?.matched_at ?? null, () => null)
+      : null;
+    if (
+      session &&
+      isWithinSocialExchangeGuardWindow(
+        resolveSocialExchangeGuardStart(matchedAt, session.created_at)
+      )
+    ) {
       throw new Error(SOCIAL_EXCHANGE_GUARD_MESSAGE);
     }
   }
