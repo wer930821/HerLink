@@ -3,9 +3,11 @@ import { ensureAnonymousPrincipal } from "./recovery";
 import { isAuthSessionError, repairAuthSession } from "./session-repair";
 import {
   containsSocialExchangeIntent,
+  isSocialExchangeGuardIdentity,
   isWithinSocialExchangeGuardWindow,
   SOCIAL_EXCHANGE_GUARD_MESSAGE,
 } from "./contact-safety";
+import { loadMyAnonymousName } from "./anonymous-identity";
 
 export type RandomSessionStatus = "active" | "ended";
 
