@@ -23,7 +23,7 @@ execFileSync(process.execPath, [
   buildDir,
 ], { stdio: "inherit" });
 
-const { containsSocialExchangeIntent, isWithinSocialExchangeGuardWindow } =
+const { containsSocialExchangeIntent, containsSplitSocialExchangeIntent, isWithinSocialExchangeGuardWindow } =
   await import(pathToFileURL(join(buildDir, "contact-safety.js")).href);
 
 test.after(() => {
@@ -64,6 +64,55 @@ test("不誤擋正常聊天", () => {
     "telegram 新聞頻道",
   ]) {
     assert.equal(containsSocialExchangeIntent(text), false, text);
+  }
+});
+
+
+test("擋拆字/分隔符號分開打（單則）", () => {
+  for (const text of [
+    "加 我 賴",
+    "加.我.賴",
+    "加、我、賴",
+    "換 i g 聊",
+    "我 的 i g 是 a b c 1 2 3",
+    "i g : a b c 1 2 3",
+    "微 信 號 abc123",
+    "line . me / abc",
+    "09 1234 5678",
+  ]) {
+    assert.equal(containsSocialExchangeIntent(text), true, text);
+  }
+});
+
+test("跨訊息分開打：串接後擋（後端觸發器同規則）", () => {
+  // 後端把同一人最近幾則訊息串接後丟同一套規則，這裡以串接字串驗證
+  for (const parts of [
+    ["加", "我", "賴"],
+    ["加我", "賴"],
+    ["我的", "ig", "是abc123"],
+    ["ig:", "abc123"],
+    ["09", "1234", "5678"],
+    ["line", ".me/abc"],
+    ["換", "line", "聊吧"],
+    ["abc@", "gmail.com"],
+    ["給我", "妳的ig"],
+  ]) {
+    assert.equal(containsSplitSocialExchangeIntent(parts.join("")), true, parts.join("|"));
+  }
+});
+
+test("分開打規則不誤擋正常句子串接", () => {
+  for (const parts of [
+    ["我在IG看作品", "加油"],
+    ["加油", "我在IG看作品"],
+    ["交換禮物", "ig限動很好看"],
+    ["加油", "今天聊得很開心"],
+    ["line貼圖好可愛", "我也喜歡"],
+    ["她ig限動很好看", "交換禮物準備好了"],
+    ["加", "油"],
+    ["我", "喜歡", "ig", "的", "濾鏡"],
+  ]) {
+    assert.equal(containsSplitSocialExchangeIntent(parts.join("")), false, parts.join("|"));
   }
 });
 
