@@ -1,6 +1,11 @@
 import { supabase } from "./supabase";
 import { ensureAnonymousPrincipal } from "./recovery";
 import { isAuthSessionError, repairAuthSession } from "./session-repair";
+import {
+  containsSocialExchangeIntent,
+  isWithinSocialExchangeGuardWindow,
+  SOCIAL_EXCHANGE_GUARD_MESSAGE,
+} from "./contact-safety";
 
 export type RandomSessionStatus = "active" | "ended";
 
@@ -121,6 +126,9 @@ function firstRow<T>(rows: T[] | null | undefined): T | null {
 function throwIfBlockedWord(error: { message?: string } | null) {
   if (error?.message?.includes("Message contains blocked words.")) {
     throw new Error("訊息含有不適當用語，請修改後再送出。");
+  }
+  if (error?.message?.includes("Social exchange too early.")) {
+    throw new Error(SOCIAL_EXCHANGE_GUARD_MESSAGE);
   }
 }
 
@@ -347,6 +355,18 @@ export async function sendRandomText(
   content: string,
   replyToId?: string | null
 ) {
+  // 聊滿一天前擋換社交 App（前端先擋給白話提示，後端觸發器同規則把關）。
+  // 查不到聊天室時間就不在前端擋，交給後端判斷，避免誤擋正常送訊。
+  if (containsSocialExchangeIntent(content)) {
+    // 先只對白名單身分（孤星企鵝）啟用測試，全開時拿掉身分判斷。
+    const myName = await loadMyAnonymousName().catch(() => null);
+    const session = isSocialExchangeGuardIdentity(myName)
+      ? await getRandomSession(sessionId).catch(() => null)
+      : null;
+    if (session && isWithinSocialExchangeGuardWindow(session.created_at)) {
+      throw new Error(SOCIAL_EXCHANGE_GUARD_MESSAGE);
+    }
+  }
   const { data, error } = await rpc.rpc("send_random_message", {
     p_session_id: sessionId,
     p_content: content,

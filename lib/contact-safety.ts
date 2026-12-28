@@ -18,3 +18,82 @@ export function containsSensitiveContactInfo(value: string | null | undefined) {
     /\bwechat\s*(?:id|帳號)?\s*[:：]?\s*[a-z0-9_-]{3,}\b/i.test(normalized)
   );
 }
+
+// 聊滿一天前擋換社交 App（2026-12-28 站長交辦，防詐騙太快把人帶走）。
+// 只擋「交換聯絡方式」的意圖，單純聊到 IG 作品、LINE 貼圖、一般 @ 提及不擋。
+// 後端 migration 20261228230000 有同一套規則的觸發器，前後端一起擋。
+export const SOCIAL_EXCHANGE_GUARD_MESSAGE =
+  "聊滿一天再換聯絡方式，保護妳的安全🥹 先在這裡聊聊吧";
+
+export const SOCIAL_EXCHANGE_GUARD_HOURS = 24;
+
+// 先只對站長自己的身分啟用測試（2026-12-28 交辦），測好說全開再拿掉白名單。
+// 後端 migration 觸發器有同一份名單，兩邊要一起改。
+export const SOCIAL_EXCHANGE_GUARD_IDENTITIES = ["孤星企鵝"];
+
+export function isSocialExchangeGuardIdentity(
+  anonymousDisplayName: string | null | undefined
+) {
+  return (
+    !!anonymousDisplayName &&
+    SOCIAL_EXCHANGE_GUARD_IDENTITIES.includes(anonymousDisplayName.trim())
+  );
+}
+
+const PLATFORM =
+  "(?:line|賴|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord)";
+
+export function containsSocialExchangeIntent(value: string | null | undefined) {
+  const normalized = normalizeText(value).toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+
+  return (
+    // 直接貼帳號連結
+    /(?:line\.me|lin\.ee|instagram\.com|t\.me|telegram\.me|wa\.me|api\.whatsapp\.com|weixin\.qq\.com)/.test(
+      normalized
+    ) ||
+    // 電話 / email 本身就是換聯絡方式
+    /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/.test(normalized) ||
+    /(?:\+886[-\s]?9\d{2}[-\s]?\d{3}[-\s]?\d{3}|09\d{2}[-\s]?\d{3}[-\s]?\d{3}|09[-\s]\d{4}[-\s]\d{4})/.test(
+      normalized
+    ) ||
+    // 加賴 / 換 IG / 私訊我 TG 這類交換意圖
+    new RegExp(
+      `(?:加|換|改用|互加|交換|私訊|私我|密我|傳給我|給我|給妳|給你)[^。！？!?\\n]{0,6}${PLATFORM}`
+    ).test(normalized) ||
+    // 用 LINE 聊 / 到 IG 聯絡
+    new RegExp(`${PLATFORM}\\s*(?:聊|聯絡|傳訊息|私訊)`).test(normalized) ||
+    // 我的 IG 是 xxx / 賴 id / 微信號
+    new RegExp(
+      `(?:我的|我)\\s*${PLATFORM}\\s*(?:是|id|帳號|號|account)\\s*[:：]?\\s*@?[a-z0-9._-]{2,}`
+    ).test(normalized) ||
+    new RegExp(
+      `${PLATFORM}\\s*(?:id|帳號|號|account)\\s*(?:是)?\\s*[:：]?\\s*@?[a-z0-9._-]{3,}`
+    ).test(normalized) ||
+    // IG: xxx / line：@xxx 這種冒號帶帳號
+    new RegExp(`${PLATFORM}\\s*[:：]\\s*@?[a-z0-9._-]{3,}`).test(normalized) ||
+    // 平台字旁邊直接給 @帳號（一般 @ 提及不算，要有平台字）
+    new RegExp(`${PLATFORM}[^a-z0-9@]{0,8}@[a-z0-9._]{3,}`).test(normalized) ||
+    /@[a-z0-9._]{3,}[^a-z0-9@]{0,8}(?:ig|instagram|telegram|tg|line|賴)/.test(
+      normalized
+    ) ||
+    // WhatsApp 直接給號碼
+    /whatsapp[^0-9]{0,8}\+?\d[\d\s-]{7,}\d/.test(normalized)
+  );
+}
+
+export function isWithinSocialExchangeGuardWindow(
+  sessionCreatedAt: string | null | undefined,
+  now: Date = new Date()
+) {
+  if (!sessionCreatedAt) {
+    return false;
+  }
+  const created = new Date(sessionCreatedAt).getTime();
+  if (!Number.isFinite(created)) {
+    return false;
+  }
+  return now.getTime() - created < SOCIAL_EXCHANGE_GUARD_HOURS * 60 * 60 * 1000;
+}
