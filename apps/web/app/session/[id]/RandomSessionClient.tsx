@@ -114,7 +114,9 @@ const REPORT_CATEGORY_LABELS: Record<RandomReportCategory, string> = {
 };
 
 function formatTime(value: string) {
-  return new Date(value).toLocaleTimeString("zh-TW", {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("zh-TW", {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -123,7 +125,9 @@ function formatTime(value: string) {
 function upsertMessage(list: RandomChatMessageRow[], next: RandomChatMessageRow) {
   const map = new Map(list.map((item) => [item.id, item] as const));
   map.set(next.id, next);
-  return [...map.values()].sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+  return [...map.values()].sort(
+    (a, b) => (a.created_at ?? "").localeCompare(b.created_at ?? "") || (a.id ?? "").localeCompare(b.id ?? "")
+  );
 }
 
 function withReplyPreviewState(message: RandomChatMessageRow): RandomChatMessageRow {
@@ -218,6 +222,7 @@ function renderMessageContent(
   content: string,
   onOpenExternalLink: (url: string) => void
 ): ReactNode[] {
+  if (!content) return [];
   const nodes: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
