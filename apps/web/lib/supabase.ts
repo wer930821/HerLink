@@ -1,6 +1,12 @@
 import { createClient, type Session } from "@supabase/supabase-js";
 import { ANONYMOUS_AVATAR_OPTIONS, isAnonymousAvatarId } from "./anonymous";
 import { getAnonymousInstallationId } from "./anonymous-install";
+import {
+  containsSocialExchangeIntent,
+  isSocialExchangeGuardIdentity,
+  isWithinSocialExchangeGuardWindow,
+  SOCIAL_EXCHANGE_GUARD_MESSAGE,
+} from "./contact-safety";
 
 const supabaseUrl =
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -923,12 +929,35 @@ export async function recallRandomMessage(messageId: string) {
 }
 
 export async function sendRandomMessage(sessionId: string, content: string, replyToMessageId?: string | null) {
+  // 聊滿一天前擋換社交 App（網頁/PWA 前端先擋，後端觸發器同規則把關）。
+  // 先只對白名單身分（孤星企鵝）啟用測試；查不到身分/時間就交給後端。
+  if (containsSocialExchangeIntent(content)) {
+    const profile = await supabase.rpc("get_my_effective_profile").then(
+      (r: any) => (Array.isArray(r.data) ? r.data[0] ?? null : r.data ?? null),
+      () => null
+    );
+    if (isSocialExchangeGuardIdentity(profile?.anonymous_display_name)) {
+      const session = await loadMyRandomSession(sessionId).catch(() => null);
+      if (session?.data && isWithinSocialExchangeGuardWindow(session.data.created_at)) {
+        return {
+          data: null,
+          error: { message: SOCIAL_EXCHANGE_GUARD_MESSAGE },
+        } as { data: RandomChatMessageRow[] | null; error: { message?: string } | null };
+      }
+    }
+  }
   const result = await supabase.rpc("send_random_message", {
     p_session_id: sessionId,
     p_content: content,
     p_message_type: "text",
     p_reply_to_message_id: replyToMessageId ?? null,
   });
+  if (result.error?.message?.includes("Social exchange too early.")) {
+    return {
+      data: null,
+      error: { message: SOCIAL_EXCHANGE_GUARD_MESSAGE },
+    } as { data: RandomChatMessageRow[] | null; error: { message?: string } | null };
+  }
   if (result.error?.message?.includes("Message contains blocked words.")) {
     return {
       data: null,
