@@ -147,6 +147,46 @@ test("簡字跨訊息分開打串接擋、不誤擋", () => {
   }
 });
 
+
+test("擋英文交換聯絡方式（含拆字）", () => {
+  for (const text of [
+    "add me on ig", "add me on insta", "add me on instagram", "add me on line",
+    "dm me on telegram", "text me on whatsapp", "let's move to whatsapp",
+    "move to snapchat", "give me your number", "give me your instagram",
+    "what's your ig", "what is your snapchat", "my ig is abc123", "dm me",
+    "a d d m e o n i g", "my i g is abc123", "add me on whats app",
+    "add me on tele gram", "add me on insta gram",
+  ]) {
+    assert.equal(containsSocialExchangeIntent(text), true, text);
+  }
+  for (const parts of [["add","me","on","ig"],["my","ig","is","abc123"],["add me on","whats","app"]]) {
+    assert.equal(containsSplitSocialExchangeIntent(parts.join("")), true, parts.join("|"));
+  }
+});
+
+test("英文不誤擋正常聊天", () => {
+  for (const text of [
+    "I saw it on instagram", "add oil", "text me later", "what's your name",
+    "I like whatsapp stickers", "move to Taipei next year",
+  ]) {
+    assert.equal(containsSocialExchangeIntent(text), false, text);
+  }
+});
+
+
+test("LINE 各種寫法都擋、不誤擋", () => {
+  for (const text of [
+    "add me on LINE", "add me on Line", "add me on l i n e", "line id abc123",
+    "line id", "my line is abc123", "add my line", "加line", "加LINE", "加我賴",
+    "加我lai", "加我ㄌㄞˋ", "換ㄌㄞ聊",
+  ]) {
+    assert.equal(containsSocialExchangeIntent(text), true, text);
+  }
+  for (const text of ["deadline 是明天", "online 上課", "line up 排隊", "我在line看貼圖"]) {
+    assert.equal(containsSocialExchangeIntent(text), false, text);
+  }
+});
+
 test("24 小時窗", () => {
   const now = new Date("2026-12-28T22:00:00+08:00");
   assert.equal(

@@ -1,4 +1,4 @@
--- 簡字也要封（2026-12-28 站長交辦）
+-- 簡字也要封＋英文分開打也禁（2026-12-28 站長交辦）
 -- 接續 20261228235000（分開打防堵）與 20261228241000（matched_at 重配窗）。
 -- 本檔只更新兩個判斷函式，觸發器與 matched_at 蓋章不動。
 -- 新增：簡體平台字「赖」、QQ 平台、簡體動詞（换/给/传/私信/交换）、
@@ -17,9 +17,9 @@ AS $$
 DECLARE
   normalized TEXT;
   compact TEXT;
-  platform TEXT := '(line|賴|赖|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord|qq)';
+  platform TEXT := '(line|賴|赖|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord|qq|snapchat|insta|ㄌㄞˋ|ㄌㄞ)';
   verb TEXT := '(加|換|换|改用|互加|交換|交换|私訊|私信|私我|密我|傳給我|传给我|給我|给我|給妳|給你|给你)';
-  account_word TEXT := '(是|id|帳號|帐号|账号|號|号|account)';
+  account_word TEXT := '(是|id|帳號|帐号|账号|號|号|account|is)';
 BEGIN
   IF p_content IS NULL THEN
     RETURN FALSE;
@@ -50,7 +50,13 @@ BEGIN
     OR compact ~ ('(加好友|加我好友)(去|到)?' || platform)
     OR compact ~ (platform || '加好友')
     OR compact ~ '(你的|妳的)(微信号|微信號|账号|帐号|帳號|手机号|手機號)'
-    OR compact ~ '(账号|帐号|帳號)(是)?[:：]?[a-z0-9]{3,}';
+    OR compact ~ '(账号|帐号|帳號)(是)?[:：]?[a-z0-9]{3,}'
+    OR compact ~ ('(addme|dmme|textme|messageme|findme|followme)(on)?' || platform)
+    OR compact ~ ('(moveto|switchto|goto|letstakethisto)' || platform)
+    OR compact ~ '(givemeyour|whatsyour|whatisyour)(number|phone|ig|instagram|insta|line|telegram|whatsapp|snapchat|qq|wechat|discord)'
+    OR compact ~ ('add(my|meon)' || platform)
+    OR compact ~ '(加|換|换)(我|你|妳)?lai([^a-z0-9]|$)'
+    OR compact ~ '(line|賴|赖)(id|帳號|帐号|账号)';
 END;
 $$;
 
@@ -65,9 +71,9 @@ IMMUTABLE
 AS $$
 DECLARE
   normalized TEXT;
-  platform TEXT := '(line|賴|赖|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord|qq)';
+  platform TEXT := '(line|賴|赖|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord|qq|snapchat|insta|ㄌㄞˋ|ㄌㄞ)';
   verb TEXT := '(加|換|换|改用|互加|交換|交换|私訊|私信|私我|密我|傳給我|传给我|給我|给我|給妳|給你|给你)';
-  account_word TEXT := '(是|id|帳號|帐号|账号|號|号|account)';
+  account_word TEXT := '(是|id|帳號|帐号|账号|號|号|account|is)';
 BEGIN
   IF p_content IS NULL THEN
     RETURN FALSE;
@@ -99,7 +105,14 @@ BEGIN
     OR normalized ~ ('(加好友|加我好友)[^。！？!?\n]{0,6}' || platform)
     OR normalized ~ (platform || '[^。！？!?\n]{0,4}加好友')
     OR normalized ~ '(你的|妳的)(微信号|微信號|账号|帐号|帳號|手机号|手機號)'
-    OR normalized ~ '(账号|帐号|帳號)\s*(是)?\s*[:：]?\s*[a-z0-9]{3,}';
+    OR normalized ~ '(账号|帐号|帳號)\s*(是)?\s*[:：]?\s*[a-z0-9]{3,}'
+    OR normalized ~ ('(add|dm|text|message|find|follow)\s+me\s+(on\s+)?' || platform)
+    OR normalized ~ ('(move|switch|go)\s*(to|on)\s*' || platform)
+    OR normalized ~ '(give me your|what''s your|what is your)\s*(number|phone|ig|instagram|insta|line|telegram|whatsapp|snapchat|qq|wechat|discord)'
+    OR normalized ~ '\mdm me\M'
+    OR normalized ~ ('add\s+(my|me\s+on)\s+' || platform)
+    OR normalized ~ '(加|換|换)\s*(我|你|妳)?\s*lai\M'
+    OR normalized ~ '(line|賴|赖)\s*(id|帳號|帐号|账号)';
 END;
 $$;
 
