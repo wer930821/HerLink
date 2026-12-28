@@ -116,6 +116,37 @@ test("分開打規則不誤擋正常句子串接", () => {
   }
 });
 
+
+test("擋簡字交換聯絡方式", () => {
+  for (const text of [
+    "换微信", "换个地方聊", "加我微信", "加个微信", "你的微信号", "微信号是abc123",
+    "账号是abc123", "帐号abc123", "给我你的联系方式", "换个联系方式", "私信我",
+    "给我你的微信", "扫码加我", "发我二维码", "二维码加我", "加好友去微信",
+    "微信加好友", "换qq", "加qq", "qq号123456", "给我你的手机号", "电话号码是13812345678",
+    "加我好友吧去微信聊", "加赖", "换赖聊", "去微信联系", "13812345678",
+  ]) {
+    assert.equal(containsSocialExchangeIntent(text), true, text);
+  }
+});
+
+test("簡字不誤擋正常聊天", () => {
+  for (const text of [
+    "我在微信看文章", "换衣服", "联系不上她", "二维码扫不出来",
+    "微信支付很方便", "我没有联系方式", "电话没电了", "加好友功能在哪",
+  ]) {
+    assert.equal(containsSocialExchangeIntent(text), false, text);
+  }
+});
+
+test("簡字跨訊息分開打串接擋、不誤擋", () => {
+  for (const parts of [["换","微信"],["加","个","微信"],["给我","你的微信"],["扫码","加我"],["换个","地方聊"],["qq","号123456"]]) {
+    assert.equal(containsSplitSocialExchangeIntent(parts.join("")), true, parts.join("|"));
+  }
+  for (const parts of [["换衣服","我在微信看文章"],["联系不上","她"],["二维码","扫不出来"]]) {
+    assert.equal(containsSplitSocialExchangeIntent(parts.join("")), false, parts.join("|"));
+  }
+});
+
 test("24 小時窗", () => {
   const now = new Date("2026-12-28T22:00:00+08:00");
   assert.equal(

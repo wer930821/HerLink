@@ -40,8 +40,16 @@ export function isSocialExchangeGuardIdentity(
   );
 }
 
+// 平台字含簡體「赖」與 QQ（2026-12-28 站長交辦簡字也要封）
 const PLATFORM =
-  "(?:line|賴|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord)";
+  "(?:line|賴|赖|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord|qq)";
+
+// 交換意圖動詞（繁簡並列：換/换、給/给、傳/传、私訊/私信、交換/交换）
+const EXCHANGE_VERB =
+  "(?:加|換|换|改用|互加|交換|交换|私訊|私信|私我|密我|傳給我|传给我|給我|给我|給妳|給你|给你)";
+
+// 帳號類名詞（繁簡並列：帳號/帐号/账号、號/号）
+const ACCOUNT_WORD = "(?:是|id|帳號|帐号|账号|號|号|account)";
 
 // 分開打/拆字防堵（2026-12-28）：「加 我 賴」「加.我.賴」先去掉空白與
 // 分隔符號再用「緊鄰」嚴格規則判（動詞直接接平台字），避免把
@@ -61,17 +69,30 @@ export function containsSplitSocialExchangeIntent(value: string | null | undefin
     /(?:lineme|linee|instagramcom|telegramme|wame|weixinqqcom)/.test(compact) ||
     /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/.test(normalized) ||
     /[a-z0-9._%+-]+@[a-z0-9]+(?:com|tw|net|org|io)(?:[^a-z0-9]|$)/.test(compact) ||
-    /(?:^|[^0-9])(?:\+8869\d{8}|09\d{8})(?:[^0-9]|$)/.test(compact) ||
+    /(?:^|[^0-9])(?:\+8869\d{8}|09\d{8}|1[3-9]\d{9})(?:[^0-9]|$)/.test(compact) ||
     new RegExp(
-      `(?:加|換|改用|互加|交換|私訊|私我|密我|傳給我|給我|給妳|給你)(?:我|妳|你)?(?:的)?${PLATFORM}`
+      `${EXCHANGE_VERB}(?:個|个)?(?:我|妳|你)?(?:的)?${PLATFORM}`
     ).test(compact) ||
-    new RegExp(`${PLATFORM}(?:聊|聯絡|傳訊息|私訊)`).test(compact) ||
+    new RegExp(`${PLATFORM}(?:聊|聯絡|联系|傳訊息|传讯息|私訊|私信)`).test(compact) ||
     new RegExp(
-      `(?:我的|我)?${PLATFORM}(?:是|id|帳號|號|account)[:：]?@?[a-z0-9]{2,}`
+      `${PLATFORM}${ACCOUNT_WORD}[:：]?@?[a-z0-9]{2,}`
     ).test(compact) ||
     new RegExp(`${PLATFORM}[:：]@?[a-z0-9]{3,}`).test(compact) ||
     new RegExp(`${PLATFORM}@[a-z0-9]{3,}`).test(compact) ||
-    /@[a-z0-9]{3,}(?:ig|instagram|telegram|tg|line|賴)/.test(compact)
+    /@[a-z0-9]{3,}(?:ig|instagram|telegram|tg|line|賴|赖|qq)/.test(compact) ||
+    // 簡字/其他交換說法（緊鄰嚴格版，串接也適用）
+    /(?:私信我|私訊我|扫码加|掃碼加)/.test(compact) ||
+    /(?:換|换)(?:個|个)?地方(?:聊|聯絡|联系)/.test(compact) ||
+    /(?:給我|给我|給妳|給你|给你|你的|妳的|換|换|交換|交换)(?:個|个)?(?:聯絡方式|联系方式)/.test(compact) ||
+    /(?:聯絡方式|联系方式)(?:給我|给我|是)/.test(compact) ||
+    /(?:給我|给我|你的|妳的|我的是)(?:手機號|手机号|電話號碼|电话号码|電話|电话)/.test(compact) ||
+    /(?:手機號|手机号|電話號碼|电话号码)(?:是)?[:：]?(?:1[3-9]\d{9}|09\d{8})/.test(compact) ||
+    /(?:扫|掃|發|发|給|给)(?:我|你|妳)?(?:的)?(?:二維碼|二维码)/.test(compact) ||
+    /(?:二維碼|二维码)(?:加我|加好友)/.test(compact) ||
+    new RegExp(`(?:加好友|加我好友)(?:去|到)?${PLATFORM}`).test(compact) ||
+    new RegExp(`${PLATFORM}加好友`).test(compact) ||
+    /(?:你的|妳的)(?:微信号|微信號|账号|帐号|帳號|手机号|手機號)/.test(compact) ||
+    /(?:账号|帐号|帳號)(?:是)?[:：]?[a-z0-9]{3,}/.test(compact)
   );
 }
 
@@ -96,26 +117,39 @@ export function containsSocialExchangeIntent(value: string | null | undefined) {
     ) ||
     // 加賴 / 換 IG / 私訊我 TG 這類交換意圖
     new RegExp(
-      `(?:加|換|改用|互加|交換|私訊|私我|密我|傳給我|給我|給妳|給你)[^。！？!?\\n]{0,6}${PLATFORM}`
+      `${EXCHANGE_VERB}[^。！？!?\\n]{0,6}${PLATFORM}`
     ).test(normalized) ||
     // 用 LINE 聊 / 到 IG 聯絡
-    new RegExp(`${PLATFORM}\\s*(?:聊|聯絡|傳訊息|私訊)`).test(normalized) ||
+    new RegExp(`${PLATFORM}\\s*(?:聊|聯絡|联系|傳訊息|传讯息|私訊|私信)`).test(normalized) ||
     // 我的 IG 是 xxx / 賴 id / 微信號
     new RegExp(
-      `(?:我的|我)\\s*${PLATFORM}\\s*(?:是|id|帳號|號|account)\\s*[:：]?\\s*@?[a-z0-9._-]{2,}`
+      `(?:我的|我)\\s*${PLATFORM}\\s*${ACCOUNT_WORD}\\s*[:：]?\\s*@?[a-z0-9._-]{2,}`
     ).test(normalized) ||
     new RegExp(
-      `${PLATFORM}\\s*(?:id|帳號|號|account)\\s*(?:是)?\\s*[:：]?\\s*@?[a-z0-9._-]{3,}`
+      `${PLATFORM}\\s*${ACCOUNT_WORD}\\s*(?:是)?\\s*[:：]?\\s*@?[a-z0-9._-]{3,}`
     ).test(normalized) ||
     // IG: xxx / line：@xxx 這種冒號帶帳號
     new RegExp(`${PLATFORM}\\s*[:：]\\s*@?[a-z0-9._-]{3,}`).test(normalized) ||
     // 平台字旁邊直接給 @帳號（一般 @ 提及不算，要有平台字）
     new RegExp(`${PLATFORM}[^a-z0-9@]{0,8}@[a-z0-9._]{3,}`).test(normalized) ||
-    /@[a-z0-9._]{3,}[^a-z0-9@]{0,8}(?:ig|instagram|telegram|tg|line|賴)/.test(
+    /@[a-z0-9._]{3,}[^a-z0-9@]{0,8}(?:ig|instagram|telegram|tg|line|賴|赖|qq)/.test(
       normalized
     ) ||
     // WhatsApp 直接給號碼
-    /whatsapp[^0-9]{0,8}\+?\d[\d\s-]{7,}\d/.test(normalized)
+    /whatsapp[^0-9]{0,8}\+?\d[\d\s-]{7,}\d/.test(normalized) ||
+    // 簡字交換說法（寬鬆版）：换个地方聊 / 私信我 / 扫码加我
+    /(?:私信我|私訊我|扫码加|掃碼加)/.test(normalized) ||
+    /(?:換|换)(?:個|个)?地方(?:聊|聯絡|联系)/.test(normalized) ||
+    /(?:給我|给我|給妳|給你|给你|你的|妳的|換|换|交換|交换)[^。！？!?\n]{0,4}(?:聯絡方式|联系方式)/.test(normalized) ||
+    /(?:聯絡方式|联系方式)(?:給我|给我|是)/.test(normalized) ||
+    /(?:給我|给我|你的|妳的|我的是)[^。！？!?\n]{0,4}(?:手機號|手机号|電話號碼|电话号码|電話|电话)/.test(normalized) ||
+    /(?:手機號|手机号|電話號碼|电话号码)\s*(?:是)?\s*[:：]?\s*(?:1[3-9]\d{9}|09\d{8})/.test(normalized) ||
+    /(?:扫|掃|發|发|給|给)[^。！？!?\n]{0,4}(?:二維碼|二维码)/.test(normalized) ||
+    /(?:二維碼|二维码)[^。！？!?\n]{0,4}(?:加我|加好友)/.test(normalized) ||
+    new RegExp(`(?:加好友|加我好友)[^。！？!?\\n]{0,6}${PLATFORM}`).test(normalized) ||
+    new RegExp(`${PLATFORM}[^。！？!?\\n]{0,4}加好友`).test(normalized) ||
+    /(?:你的|妳的)(?:微信号|微信號|账号|帐号|帳號|手机号|手機號)/.test(normalized) ||
+    /(?:账号|帐号|帳號)\s*(?:是)?\s*[:：]?\s*[a-z0-9]{3,}/.test(normalized)
   );
 }
 
