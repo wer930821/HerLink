@@ -5,6 +5,7 @@ import {
   containsSocialExchangeIntent,
   isSocialExchangeGuardIdentity,
   isWithinSocialExchangeGuardWindow,
+  resolveSocialExchangeGuardStart,
   SOCIAL_EXCHANGE_GUARD_MESSAGE,
 } from "./contact-safety";
 
@@ -938,7 +939,21 @@ export async function sendRandomMessage(sessionId: string, content: string, repl
     );
     if (isSocialExchangeGuardIdentity(profile?.anonymous_display_name)) {
       const session = await loadMyRandomSession(sessionId).catch(() => null);
-      if (session?.data && isWithinSocialExchangeGuardWindow(session.data.created_at)) {
+      // 重新配到也要再聊滿一天：窗從 matched_at 算，查不到退回 created_at。
+      const matchedAt = session?.data
+        ? await supabase
+            .from("random_chat_sessions")
+            .select("matched_at")
+            .eq("id", sessionId)
+            .maybeSingle()
+            .then((r: any) => r.data?.matched_at ?? null, () => null)
+        : null;
+      if (
+        session?.data &&
+        isWithinSocialExchangeGuardWindow(
+          resolveSocialExchangeGuardStart(matchedAt, session.data.created_at)
+        )
+      ) {
         return {
           data: null,
           error: { message: SOCIAL_EXCHANGE_GUARD_MESSAGE },

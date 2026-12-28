@@ -23,7 +23,7 @@ execFileSync(process.execPath, [
   buildDir,
 ], { stdio: "inherit" });
 
-const { containsSocialExchangeIntent, containsSplitSocialExchangeIntent, isWithinSocialExchangeGuardWindow } =
+const { containsSocialExchangeIntent, containsSplitSocialExchangeIntent, isWithinSocialExchangeGuardWindow, resolveSocialExchangeGuardStart } =
   await import(pathToFileURL(join(buildDir, "contact-safety.js")).href);
 
 test.after(() => {
@@ -127,4 +127,23 @@ test("24 小時窗", () => {
     false
   );
   assert.equal(isWithinSocialExchangeGuardWindow(null, now), false);
+});
+
+test("重新配到窗從 matched_at 算", () => {
+  const now = new Date("2026-12-28T23:00:00+08:00");
+  // 舊聊天室建立於 10 月、今天重新配到：窗內要擋
+  const start = resolveSocialExchangeGuardStart(
+    "2026-12-28T22:30:00+08:00",
+    "2026-10-25T18:30:00+08:00"
+  );
+  assert.equal(isWithinSocialExchangeGuardWindow(start, now), true);
+  // 沒重配（matched_at 退回 created_at）：早就超過一天放行
+  assert.equal(
+    isWithinSocialExchangeGuardWindow(
+      resolveSocialExchangeGuardStart(null, "2026-10-25T18:30:00+08:00"),
+      now
+    ),
+    false
+  );
+  assert.equal(resolveSocialExchangeGuardStart(null, null), null);
 });
