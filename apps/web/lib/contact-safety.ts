@@ -46,10 +46,45 @@ export function isSocialExchangeGuardIdentity(
 const PLATFORM =
   "(?:line|賴|ig|instagram|telegram|tg|whatsapp|微信|wechat|discord)";
 
+// 分開打/拆字防堵（2026-12-28）：「加 我 賴」「加.我.賴」先去掉空白與
+// 分隔符號再用「緊鄰」嚴格規則判（動詞直接接平台字），避免把
+// 「我在IG看作品」+「加油」這類正常句子誤擋。後端觸發器另串接
+// 同一聊天室最近幾則訊息用同一套嚴格規則判跨訊息分開打。
+function compactForSplitCheck(value: string) {
+  return value.replace(/[\s.·・,，。、\-_~*|/\\]+/g, "");
+}
+
+export function containsSplitSocialExchangeIntent(value: string | null | undefined) {
+  const normalized = normalizeText(value).toLowerCase();
+  const compact = compactForSplitCheck(normalized);
+  if (!compact) {
+    return false;
+  }
+  return (
+    /(?:lineme|linee|instagramcom|telegramme|wame|weixinqqcom)/.test(compact) ||
+    /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/.test(normalized) ||
+    /[a-z0-9._%+-]+@[a-z0-9]+(?:com|tw|net|org|io)(?:[^a-z0-9]|$)/.test(compact) ||
+    /(?:^|[^0-9])(?:\+8869\d{8}|09\d{8})(?:[^0-9]|$)/.test(compact) ||
+    new RegExp(
+      `(?:加|換|改用|互加|交換|私訊|私我|密我|傳給我|給我|給妳|給你)(?:我|妳|你)?(?:的)?${PLATFORM}`
+    ).test(compact) ||
+    new RegExp(`${PLATFORM}(?:聊|聯絡|傳訊息|私訊)`).test(compact) ||
+    new RegExp(
+      `(?:我的|我)?${PLATFORM}(?:是|id|帳號|號|account)[:：]?@?[a-z0-9]{2,}`
+    ).test(compact) ||
+    new RegExp(`${PLATFORM}[:：]@?[a-z0-9]{3,}`).test(compact) ||
+    new RegExp(`${PLATFORM}@[a-z0-9]{3,}`).test(compact) ||
+    /@[a-z0-9]{3,}(?:ig|instagram|telegram|tg|line|賴)/.test(compact)
+  );
+}
+
 export function containsSocialExchangeIntent(value: string | null | undefined) {
   const normalized = normalizeText(value).toLowerCase();
   if (!normalized) {
     return false;
+  }
+  if (containsSplitSocialExchangeIntent(normalized)) {
+    return true;
   }
 
   return (
