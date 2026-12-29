@@ -1,66 +1,108 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, PanResponder, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { findOrJoinRandomMatch, leaveRandomQueue } from "../lib/random-chat";
 import { colors, radii, spacing, typography } from "../theme";
 
 
-type Star = { id: number; left: number; top: number; size: number; gold: boolean };
+type FallingStar = { id: number; x: number; y: number; size: number; gold: boolean; speed: number };
 
-function makeStar(id: number): Star {
-  return {
-    id,
-    left: 4 + Math.random() * 86,
-    top: Math.random() * 78,
-    size: 26 + Math.random() * 18,
-    gold: Math.random() < 0.35,
+const GAME_HEIGHT = 260;
+const BASKET_WIDTH = 76;
+const BASKET_Y = GAME_HEIGHT - 44;
+
+// 等待配對小遊戲：接星星。星星從上方掉下來，手指左右拖籃子接。
+// 接到加分、漏掉扣一顆心（3 顆），速度隨分數變快。純本地，不影響配對輪詢。
+function CatchStarsGame() {
+  const [width, setWidth] = useState(320);
+  const [stars, setStars] = useState<FallingStar[]>([]);
+  const [score, setScore] = useState(0);
+  const [hearts, setHearts] = useState(3);
+  const [over, setOver] = useState(false);
+  const [flash, setFlash] = useState(0);
+  const basketX = useRef(160);
+  const [basketLeft, setBasketLeft] = useState(160 - BASKET_WIDTH / 2);
+  const nextId = useRef(1);
+  const scoreRef = useRef(0);
+  const heartsRef = useRef(3);
+  const overRef = useRef(false);
+
+  const moveBasket = (x: number) => {
+    const clamped = Math.max(BASKET_WIDTH / 2, Math.min(width - BASKET_WIDTH / 2, x));
+    basketX.current = clamped;
+    setBasketLeft(clamped - BASKET_WIDTH / 2);
   };
-}
 
-// 等待配對小遊戲：星星慢慢飄，點到就收集起來。
-// 純本地互動，不影響配對輪詢；配到人畫面直接切走。
-function StarCollectGame() {
-  const [stars, setStars] = useState<Star[]>(() => [0, 1, 2, 3, 4, 5].map(makeStar));
-  const [collected, setCollected] = useState(0);
-  const nextId = useRef(6);
-  const drift = useRef(new Animated.Value(0)).current;
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e) => moveBasket(e.nativeEvent.locationX),
+      onPanResponderMove: (e) => moveBasket(e.nativeEvent.locationX),
+    })
+  ).current;
+
+  const restart = () => {
+    scoreRef.current = 0; heartsRef.current = 3; overRef.current = false;
+    setScore(0); setHearts(3); setOver(false); setStars([]);
+  };
 
   useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(drift, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(drift, { toValue: 0, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ])
-    );
-    anim.start();
-    return () => anim.stop();
-  }, [drift]);
-
-  const collect = (id: number) => {
-    setCollected((c) => c + 1);
-    setStars((prev) => prev.map((s) => (s.id === id ? makeStar(nextId.current++) : s)));
-  };
+    const spawn = setInterval(() => {
+      if (overRef.current) return;
+      setStars((prev) => prev.length >= 5 ? prev : [...prev, {
+        id: nextId.current++,
+        x: 20 + Math.random() * Math.max(40, width - 40),
+        y: -30,
+        size: 26 + Math.random() * 14,
+        gold: Math.random() < 0.3,
+        speed: 2.2 + scoreRef.current * 0.12 + Math.random() * 1.2,
+      }]);
+    }, 750);
+    const tick = setInterval(() => {
+      if (overRef.current) return;
+      setStars((prev) => {
+        const next: FallingStar[] = [];
+        for (const st of prev) {
+          const y = st.y + st.speed;
+          if (y >= BASKET_Y - 10 && y <= BASKET_Y + 26 && Math.abs(st.x - basketX.current) <= BASKET_WIDTH / 2 + 8) {
+            scoreRef.current += st.gold ? 3 : 1;
+            setScore(scoreRef.current);
+            setFlash((f) => f + 1);
+          } else if (y > GAME_HEIGHT) {
+            heartsRef.current -= 1;
+            setHearts(Math.max(0, heartsRef.current));
+            if (heartsRef.current <= 0) { overRef.current = true; setOver(true); }
+          } else {
+            next.push({ ...st, y });
+          }
+        }
+        return next;
+      });
+    }, 40);
+    return () => { clearInterval(spawn); clearInterval(tick); };
+  }, [width]);
 
   return (
-    <View style={styles.gameArea}>
-      <Text style={styles.gameHint}>等待時點星星收集 ⭐ 已收集 {collected} 顆</Text>
-      {stars.map((s, i) => (
-        <Animated.View
-          key={s.id}
-          style={{
-            position: "absolute",
-            left: `${s.left}%`,
-            top: `${s.top}%`,
-            transform: [
-              { translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [0, i % 2 ? -14 : 14] }) },
-            ],
-          }}
-        >
-          <Pressable onPress={() => collect(s.id)} hitSlop={10} accessibilityLabel="收集星星">
-            <Text style={{ fontSize: s.size, color: s.gold ? "#FFC95C" : "#7FB8FF" }}>★</Text>
-          </Pressable>
-        </Animated.View>
+    <View style={styles.gameArea} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...pan.panHandlers}>
+      <Text style={styles.gameHint}>
+        接星星 ⭐ 分數 {score}　{"❤️".repeat(Math.max(0, hearts))}{"🖤".repeat(3 - Math.max(0, hearts))}
+      </Text>
+      {stars.map((st) => (
+        <Text key={st.id} style={{ position: "absolute", left: st.x - st.size / 2, top: st.y, fontSize: st.size, color: st.gold ? "#FFC95C" : "#7FB8FF" }}>★</Text>
       ))}
+      {flash > 0 ? <Text key={flash} style={[styles.flashText, { left: basketX.current - 14 }]}>+</Text> : null}
+      <View style={[styles.basket, { left: basketLeft }]}>
+        <Text style={styles.basketText}>🧺</Text>
+      </View>
+      {over ? (
+        <View style={styles.overOverlay}>
+          <Text style={styles.overText}>遊戲結束！分數 {score}</Text>
+          <Pressable style={styles.restartBtn} onPress={restart}>
+            <Text style={styles.restartText}>再玩一次</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -165,7 +207,7 @@ export default function RandomMatchScreen() {
           ? "找到對象會自動進入聊天室。停止後不會保留在佇列中。"
           : "配對後可以隨時離開、封鎖或檢舉。"}
       </Text>
-      {waiting ? <StarCollectGame /> : null}
+      {waiting ? <CatchStarsGame /> : null}
       <Pressable
         style={[styles.button, (joining || waiting) && styles.buttonWaiting]}
         disabled={joining}
@@ -229,6 +271,36 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 14,
   },
+  basket: {
+    position: "absolute",
+    bottom: 6,
+    width: BASKET_WIDTH,
+    alignItems: "center",
+  },
+  basketText: { fontSize: 38 },
+  flashText: {
+    position: "absolute",
+    bottom: 52,
+    color: "#FFC95C",
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  overOverlay: {
+    position: "absolute",
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(11,9,18,0.72)",
+  },
+  overText: { color: colors.text, fontSize: 20, fontWeight: "700" },
+  restartBtn: {
+    marginTop: spacing.md,
+    borderRadius: radii.lg,
+    backgroundColor: colors.primary,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+  },
+  restartText: { color: colors.primaryText, fontWeight: "700" },
   buttonText: {
     color: colors.primaryText,
     ...typography.bodyStrong,
