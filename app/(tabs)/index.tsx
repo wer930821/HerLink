@@ -241,7 +241,7 @@ export default function AnonymousHomeScreen() {
             onPress={() => router.push("/random" as never)}
           >
             <LinearGradient
-              colors={["#FF7A18", "#FF9D2E"]}
+              colors={["#4A90D9", "#7FB8EC"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.primaryButton}
@@ -445,11 +445,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "rgba(255,184,89,0.55)",
+    borderColor: "rgba(74,144,217,0.45)",
     backgroundColor: colors.surfaceElevated,
   },
   crownText: {
-    color: "#FFC44D",
+    color: "#E8A33D",
     fontSize: 18,
   },
   badgeInline: {
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
     gap: 14,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "rgba(255,128,35,0.26)",
+    borderColor: "rgba(74,144,217,0.30)",
     backgroundColor: colors.surface,
     paddingVertical: 14,
     paddingHorizontal: 16,
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   primaryButtonText: {
-    color: "#1A0C04",
+    color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "800",
   },
@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#4ADE80",
   },
   presenceDotWaiting: {
-    backgroundColor: "#FF9D2E",
+    backgroundColor: "#E8A33D",
   },
   presenceText: {
     color: colors.textMuted,

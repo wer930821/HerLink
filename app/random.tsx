@@ -1,8 +1,69 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { findOrJoinRandomMatch, leaveRandomQueue } from "../lib/random-chat";
 import { colors, radii, spacing, typography } from "../theme";
+
+
+type Star = { id: number; left: number; top: number; size: number; gold: boolean };
+
+function makeStar(id: number): Star {
+  return {
+    id,
+    left: 4 + Math.random() * 86,
+    top: Math.random() * 78,
+    size: 26 + Math.random() * 18,
+    gold: Math.random() < 0.35,
+  };
+}
+
+// 等待配對小遊戲：星星慢慢飄，點到就收集起來。
+// 純本地互動，不影響配對輪詢；配到人畫面直接切走。
+function StarCollectGame() {
+  const [stars, setStars] = useState<Star[]>(() => [0, 1, 2, 3, 4, 5].map(makeStar));
+  const [collected, setCollected] = useState(0);
+  const nextId = useRef(6);
+  const drift = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(drift, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(drift, { toValue: 0, duration: 2600, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    );
+    anim.start();
+    return () => anim.stop();
+  }, [drift]);
+
+  const collect = (id: number) => {
+    setCollected((c) => c + 1);
+    setStars((prev) => prev.map((s) => (s.id === id ? makeStar(nextId.current++) : s)));
+  };
+
+  return (
+    <View style={styles.gameArea}>
+      <Text style={styles.gameHint}>等待時點星星收集 ⭐ 已收集 {collected} 顆</Text>
+      {stars.map((s, i) => (
+        <Animated.View
+          key={s.id}
+          style={{
+            position: "absolute",
+            left: `${s.left}%`,
+            top: `${s.top}%`,
+            transform: [
+              { translateY: drift.interpolate({ inputRange: [0, 1], outputRange: [0, i % 2 ? -14 : 14] }) },
+            ],
+          }}
+        >
+          <Pressable onPress={() => collect(s.id)} hitSlop={10} accessibilityLabel="收集星星">
+            <Text style={{ fontSize: s.size, color: s.gold ? "#E8A33D" : "#4A90D9" }}>★</Text>
+          </Pressable>
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
 
 export default function RandomMatchScreen() {
   const router = useRouter();
@@ -104,6 +165,7 @@ export default function RandomMatchScreen() {
           ? "找到對象會自動進入聊天室。停止後不會保留在佇列中。"
           : "配對後可以隨時離開、封鎖或檢舉。"}
       </Text>
+      {waiting ? <StarCollectGame /> : null}
       <Pressable
         style={[styles.button, (joining || waiting) && styles.buttonWaiting]}
         disabled={joining}
@@ -112,7 +174,7 @@ export default function RandomMatchScreen() {
           void (waiting ? stopWaiting() : join());
         }}
       >
-        <Text style={styles.buttonText}>
+        <Text style={[styles.buttonText, waiting && styles.buttonTextWaiting]}>
           {joining ? "處理中…" : waiting ? "停止等待" : "開始配對"}
         </Text>
       </Pressable>
@@ -148,6 +210,24 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceStrong,
     borderWidth: 1,
     borderColor: colors.borderStrong,
+  },
+  buttonTextWaiting: {
+    color: colors.text,
+  },
+  gameArea: {
+    marginTop: spacing.xl,
+    height: 260,
+    borderRadius: radii.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: "hidden",
+  },
+  gameHint: {
+    marginTop: spacing.md,
+    textAlign: "center",
+    color: colors.textMuted,
+    fontSize: 14,
   },
   buttonText: {
     color: colors.primaryText,

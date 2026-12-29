@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   eyebrow: {
-    color: "#9FB3FF",
+    color: "#3573B8",
     fontSize: 13,
     fontWeight: "900",
     letterSpacing: 2,
