@@ -10,7 +10,7 @@ import { Animated, Dimensions, Easing, StyleSheet, View } from "react-native";
  *（全部走 native driver），動畫數量控制在十幾個以內。
  */
 
-const STAR_COLORS = ["#bcd9ff", "#dceeff", "#ffffff", "#9fc2ff", "#cfe4ff"];
+const STAR_COLORS = ["#7FB8EC", "#4A90D9", "#E8A33D", "#9CC8F2", "#3573B8"];
 
 type StarSpec = {
   left: number;
@@ -114,7 +114,7 @@ function LonelyStar({ x, y }: { x: number; y: number }) {
           width: 56,
           height: 56,
           borderRadius: 28,
-          backgroundColor: "rgba(159, 194, 255, 0.10)",
+          backgroundColor: "rgba(74, 144, 217, 0.12)",
           opacity: haloOpacity,
           transform: [{ scale: haloScale }],
         }}
@@ -127,7 +127,7 @@ function LonelyStar({ x, y }: { x: number; y: number }) {
           width: 36,
           height: 36,
           borderRadius: 18,
-          backgroundColor: "rgba(159, 194, 255, 0.16)",
+          backgroundColor: "rgba(74, 144, 217, 0.18)",
         }}
       />
       <View
@@ -138,7 +138,7 @@ function LonelyStar({ x, y }: { x: number; y: number }) {
           width: 20,
           height: 20,
           borderRadius: 10,
-          backgroundColor: "rgba(220, 238, 255, 0.30)",
+          backgroundColor: "rgba(232, 163, 61, 0.30)",
         }}
       />
       {/* 星芒 */}
@@ -150,7 +150,7 @@ function LonelyStar({ x, y }: { x: number; y: number }) {
           width: 2,
           height: 28,
           borderRadius: 1,
-          backgroundColor: "rgba(220, 238, 255, 0.85)",
+          backgroundColor: "rgba(232, 163, 61, 0.9)",
         }}
       />
       <View
@@ -161,7 +161,7 @@ function LonelyStar({ x, y }: { x: number; y: number }) {
           width: 28,
           height: 2,
           borderRadius: 1,
-          backgroundColor: "rgba(220, 238, 255, 0.85)",
+          backgroundColor: "rgba(232, 163, 61, 0.9)",
         }}
       />
       {/* 星核 */}
@@ -173,7 +173,7 @@ function LonelyStar({ x, y }: { x: number; y: number }) {
           width: 5,
           height: 5,
           borderRadius: 2.5,
-          backgroundColor: "#ffffff",
+          backgroundColor: "#E8A33D",
         }}
       />
     </View>
@@ -245,7 +245,7 @@ function ShootingStar({ width, height }: { width: number; height: number }) {
             width: 64,
             height: 2,
             borderRadius: 1,
-            backgroundColor: "rgba(190, 214, 255, 0.5)",
+            backgroundColor: "rgba(74, 144, 217, 0.5)",
             marginRight: -1,
           }}
         />
@@ -254,7 +254,7 @@ function ShootingStar({ width, height }: { width: number; height: number }) {
             width: 4,
             height: 4,
             borderRadius: 2,
-            backgroundColor: "#ffffff",
+            backgroundColor: "#E8A33D",
           }}
         />
       </View>

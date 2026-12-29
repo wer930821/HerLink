@@ -14,7 +14,7 @@
     "android": {
       "package": "com.wer93.herlink",
       "adaptiveIcon": {
-        "backgroundColor": "#120A3D",
+        "backgroundColor": "#EAF4FF",
         "foregroundImage": "./assets/images/brand-symbol.png",
         "monochromeImage": "./assets/images/brand-symbol-monochrome.png"
       },
@@ -47,14 +47,14 @@
         {
           "image": "./assets/images/brand-symbol.png",
           "resizeMode": "contain",
-          "backgroundColor": "#120A3D"
+          "backgroundColor": "#EAF4FF"
         }
       ],
       [
         "expo-notifications",
         {
           "icon": "./assets/images/brand-symbol-monochrome.png",
-          "color": "#6E4EE8",
+          "color": "#4A90D9",
           "defaultChannel": "herlink-chat"
         }
       ],
