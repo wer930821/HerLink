@@ -10,8 +10,12 @@ import * as Notifications from "expo-notifications";
 import { pushNavigationTarget, syncNativePushToken } from "../lib/native-push";
 import { downloadAndInstallHerLinkUpdate, getAvailableHerLinkUpdate } from "../lib/app-update";
 import Constants from "expo-constants";
+import { AppErrorFallback } from "../components/AppErrorBoundary";
 
 SplashScreen.preventAutoHideAsync();
+
+// render 期出錯時顯示淺藍錯誤畫面＋重新載入，不要整頁黑屏。
+export { AppErrorFallback as ErrorBoundary };
 
 export default function RootLayout() {
   return (
