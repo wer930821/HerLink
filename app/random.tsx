@@ -57,7 +57,7 @@ function StarCollectGame() {
           }}
         >
           <Pressable onPress={() => collect(s.id)} hitSlop={10} accessibilityLabel="收集星星">
-            <Text style={{ fontSize: s.size, color: s.gold ? "#E8A33D" : "#4A90D9" }}>★</Text>
+            <Text style={{ fontSize: s.size, color: s.gold ? "#FFC95C" : "#7FB8FF" }}>★</Text>
           </Pressable>
         </Animated.View>
       ))}

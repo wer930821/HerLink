@@ -2136,7 +2136,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
-    backgroundColor: "rgba(255, 255, 255, 0.96)",
+    backgroundColor: "rgba(22, 14, 28, 0.96)",
   },
   headerBack: {
     paddingVertical: spacing.xs,
@@ -2318,13 +2318,13 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   mineBubble: {
-    backgroundColor: "#4A90D9",
+    backgroundColor: "#7A4964",
     borderWidth: 1,
-    borderColor: "rgba(53, 115, 184, 0.45)",
+    borderColor: "rgba(255, 154, 136, 0.45)",
     borderBottomRightRadius: 8,
   },
   otherBubble: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "rgba(26, 25, 35, 0.96)",
     borderWidth: 1,
     borderColor: colors.border,
     borderBottomLeftRadius: 8,
@@ -2337,8 +2337,8 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
   },
   mineQuote: {
-    backgroundColor: "rgba(255,255,255,0.18)",
-    borderLeftColor: "#CFE6FF",
+    backgroundColor: "rgba(255,255,255,0.10)",
+    borderLeftColor: "#FFD9C4",
   },
   otherQuote: {
     backgroundColor: colors.backgroundMuted,
@@ -2348,7 +2348,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
   },
   mineQuoteText: {
-    color: "#DCEEFF",
+    color: "#F8DCCC",
   },
   otherQuoteText: {
     color: colors.textMuted,
@@ -2368,7 +2368,7 @@ const styles = StyleSheet.create({
     ...typography.meta,
   },
   mineTime: {
-    color: "#DCEEFF",
+    color: "#F8DCCC",
   },
   otherTime: {
     color: colors.textSoft,
@@ -2444,7 +2444,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    backgroundColor: "rgba(255, 255, 255, 0.98)",
+    backgroundColor: "rgba(22, 18, 30, 0.98)",
   },
   photoButton: {
     paddingBottom: spacing.sm,
@@ -2462,7 +2462,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    backgroundColor: "rgba(255, 255, 255, 0.98)",
+    backgroundColor: "rgba(22, 18, 30, 0.98)",
   },
   icebreakerChips: {
     flexDirection: "row",
