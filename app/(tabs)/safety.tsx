@@ -152,6 +152,11 @@ export default function SafetyScreen() {
           <Ionicons name="log-out-outline" size={20} color={colors.error} />
           <Text style={styles.signOutText}>登出</Text>
         </Pressable>
+
+        <Text style={styles.versionText}>
+          HerLink 版本 {Constants.expoConfig?.version ?? "未知"}
+          {Constants.nativeBuildVersion ? `（${Constants.nativeBuildVersion}）` : ""}
+        </Text>
       </ScrollView>
     </View>
   );
@@ -182,4 +187,5 @@ const styles = StyleSheet.create({
   deleteAccount: { marginTop: spacing.xl, minHeight: 52, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.error, backgroundColor: colors.errorSurface, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   signOut: { marginTop: spacing.xxl, minHeight: 52, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.error, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   signOutText: { color: colors.error, ...typography.bodyStrong },
+  versionText: { marginTop: spacing.xl, textAlign: "center", color: colors.textSoft, ...typography.caption },
 });

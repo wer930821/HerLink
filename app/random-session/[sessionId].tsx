@@ -22,6 +22,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { AppErrorFallback } from "../../components/AppErrorBoundary";
 import { RandomChatImage } from "../../components/RandomChatImage";
 import { ChatImageViewer } from "../../components/ChatImageViewer";
 import { ChristmasDecor } from "../../components/ChristmasDecor";
@@ -83,6 +84,9 @@ type PendingImage = {
   mime: "image/jpeg";
 };
 
+// render 期出錯時顯示淺藍錯誤畫面＋重新載入，不要整頁黑屏。
+export { AppErrorFallback as ErrorBoundary };
+
 const MAX_DRAFT_LENGTH = 2000;
 const TYPING_SEND_TIMEOUT_MS = 1800;
 const TYPING_RECEIVE_TIMEOUT_MS = 3200;
@@ -93,11 +97,21 @@ function mergeMessages(current: RandomMessage[], incoming: RandomMessage[]) {
   for (const message of incoming) {
     map.set(message.id, message);
   }
+  // 欄位偶爾缺失時排序不能 throw（updater 在 render 期執行，
+  // throw 會整頁黑屏）；缺值當空字串排。
   return [...map.values()].sort((a, b) => {
-    if (a.created_at === b.created_at) {
-      return a.id.localeCompare(b.id);
-    }
-    return a.created_at.localeCompare(b.created_at);
+    const byTime = (a.created_at ?? "").localeCompare(b.created_at ?? "");
+    if (byTime !== 0) return byTime;
+    return (a.id ?? "").localeCompare(b.id ?? "");
+  });
+}
+
+function formatMessageTime(createdAt: string) {
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("zh-TW", {
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -398,6 +412,7 @@ export default function RandomSessionScreen() {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const listRef = useRef<FlatList<RandomMessage> | null>(null);
   const stickToBottomRef = useRef(true);
+  const lastContentHeightRef = useRef(0);
   const userDraggingRef = useRef(false);
   const initialScrollDoneRef = useRef<string | null>(null);
   const markReadInFlightRef = useRef(false);
@@ -467,7 +482,9 @@ export default function RandomSessionScreen() {
       return;
     }
     const sorted = [...list].sort(
-      (a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id)
+      (a, b) =>
+        (a.created_at ?? "").localeCompare(b.created_at ?? "") ||
+        (a.id ?? "").localeCompare(b.id ?? "")
     );
     const last = sorted[sorted.length - 1];
     const current = latestCursorRef.current;
@@ -1579,7 +1596,7 @@ export default function RandomSessionScreen() {
         style={styles.list}
         contentContainerStyle={styles.listContent}
         data={messages}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item, index) => item.id ?? `message-${index}`}
         onScrollToIndexFailed={() => scrollToBottom()}
         scrollEventThrottle={16}
         onScrollBeginDrag={() => {
@@ -1605,8 +1622,11 @@ export default function RandomSessionScreen() {
             listRef.current?.scrollToEnd({ animated: false });
           }
         }}
-        onContentSizeChange={() => {
-          if (stickToBottomRef.current) {
+        onContentSizeChange={(_width, height) => {
+          // 只在內容真的變高且黏底時捲，避免 layout 反覆觸發捲動抖動。
+          const grew = height > lastContentHeightRef.current + 1;
+          lastContentHeightRef.current = height;
+          if (grew && stickToBottomRef.current) {
             listRef.current?.scrollToEnd({ animated: false });
           }
         }}
@@ -1688,10 +1708,7 @@ export default function RandomSessionScreen() {
                   </Text>
                 )}
                 <Text style={[styles.timeText, isMine ? styles.mineTime : styles.otherTime]}>
-                  {new Date(item.created_at).toLocaleTimeString("zh-TW", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formatMessageTime(item.created_at)}
                 </Text>
               </Pressable>
               {isMine ? (

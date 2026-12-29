@@ -124,6 +124,29 @@ function firstRow<T>(rows: T[] | null | undefined): T | null {
   return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 }
 
+// 訊息列邊界驗證：正式 DB 的 send_random_message 有兩個 overload，
+// 回傳列形狀偶爾缺欄位；缺 id/created_at 的列進清單會在 render 期
+// throw 造成整頁黑屏，這裡先丟棄，content null 補空字串。
+function normalizeRandomMessage(row: unknown): RandomMessage | null {
+  if (!row || typeof row !== "object") return null;
+  const message = row as Partial<RandomMessage>;
+  if (typeof message.id !== "string" || message.id.length === 0) return null;
+  if (typeof message.created_at !== "string" || message.created_at.length === 0) {
+    return null;
+  }
+  return {
+    ...(message as RandomMessage),
+    content: typeof message.content === "string" ? message.content : "",
+  };
+}
+
+function normalizeRandomMessages(rows: unknown): RandomMessage[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map((row) => normalizeRandomMessage(row))
+    .filter((message): message is RandomMessage => message !== null);
+}
+
 function throwIfBlockedWord(error: { message?: string } | null) {
   if (error?.message?.includes("Message contains blocked words.")) {
     throw new Error("訊息含有不適當用語，請修改後再送出。");
@@ -299,7 +322,7 @@ export async function listRandomMessages(sessionId: string, limit = 100) {
     p_after_id: null,
   });
   if (error) throw error;
-  return (data ?? []) as RandomMessage[];
+  return normalizeRandomMessages(data);
 }
 
 export async function listRandomMessagesAfter(
@@ -317,7 +340,7 @@ export async function listRandomMessagesAfter(
     p_after_id: afterId,
   });
   if (error) throw error;
-  return (data ?? []) as RandomMessage[];
+  return normalizeRandomMessages(data);
 }
 
 export async function recallRandomMessage(messageId: string) {
@@ -393,7 +416,7 @@ export async function sendRandomText(
     throwIfBlockedWord(error);
     throw error;
   }
-  return (firstRow(data) ?? null) as RandomMessage | null;
+  return normalizeRandomMessage(firstRow(data));
 }
 
 export type RandomChatMediaUpload = {
@@ -421,7 +444,7 @@ export async function sendRandomImageMessage(
     p_reply_to_message_id: replyToId ?? null,
   });
   if (error) throw error;
-  return (firstRow(data) ?? null) as RandomMessage | null;
+  return normalizeRandomMessage(firstRow(data));
 }
 
 export async function uploadRandomChatImage(
